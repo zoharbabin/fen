@@ -105,7 +105,9 @@ struct PreviewFullWidthVerifyTest {
         """) as? [Double] ?? []
         try #require(gaps.count == 2)
         #expect(gaps[0] > 1, "\(theme): text touches the rail (gap \(gaps[0])px)")
-        #expect(abs(gaps[0] - gaps[1]) < 1.5, "\(theme): left gap \(gaps[0])px, right gap \(gaps[1])px")
+        // The rail's own 1px right border sits outside its 3.5em width, and WebKit rounds
+        // sub-pixels differently per build, so allow 2.5px. The bug this guards is a 30px gap.
+        #expect(abs(gaps[0] - gaps[1]) < 2.5, "\(theme): left gap \(gaps[0])px, right gap \(gaps[1])px")
     }
 
     @Test("A user's custom CSS width still beats the theme's cap")
