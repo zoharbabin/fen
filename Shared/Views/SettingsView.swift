@@ -248,6 +248,16 @@ struct RenderingSettingsTab: View {
                 }
             }
 
+            Section("Layout") {
+                Toggle("Stretch to full width", isOn: $prefs.htmlFullWidth)
+                Text(
+                    "Fills the whole preview window instead of the theme's centered column. " +
+                        "Works with every theme. Print and HTML export keep the theme's width."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+
             Section("Custom CSS") {
                 Toggle("Layer custom CSS on the preview", isOn: $prefs.customCSSEnabled)
                 if prefs.customCSSEnabled {

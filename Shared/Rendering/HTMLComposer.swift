@@ -85,7 +85,8 @@ public struct HTMLComposer: Sendable {
             body: body,
             styleTags: styleTags,
             scriptTags: scriptTags,
-            includeViewportMeta: true
+            includeViewportMeta: true,
+            htmlAttributes: preferences.htmlFullWidth ? " data-fen-full-width" : ""
         )
     }
 
@@ -348,7 +349,8 @@ public struct HTMLComposer: Sendable {
         body: String,
         styleTags: [String],
         scriptTags: [String],
-        includeViewportMeta: Bool
+        includeViewportMeta: Bool,
+        htmlAttributes: String = ""
     ) -> String {
         let titleTag = title.map { "<title>\($0)</title>" } ?? ""
         let styleBlock = styleTags.joined(separator: "\n")
@@ -359,7 +361,7 @@ public struct HTMLComposer: Sendable {
 
         return """
         <!DOCTYPE html>
-        <html>
+        <html\(htmlAttributes)>
         <head>
         <meta charset="utf-8">
         \(viewportMeta)
