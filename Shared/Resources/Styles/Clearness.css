@@ -151,7 +151,8 @@ kbd {
 	-webkit-print-color-adjust: exact;
 }
 @media screen and (min-width: 914px) {
-    body {
+    /* `:where` keeps this at `body`'s own specificity. The "Stretch to full width" preference sets `data-fen-full-width` on `<html>` to skip this cap. */
+    :where(html:not([data-fen-full-width])) body {
         /* Multiplied by the font-scale inverse (set by HTMLComposer's fontScaleCSS) so this
            fixed width isn't re-inflated by `body`'s own `zoom` at a non-default font size --
            without it, the rendered width becomes 854px * zoom, wider than the real viewport,

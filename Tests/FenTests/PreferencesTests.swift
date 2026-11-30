@@ -119,6 +119,19 @@ struct PreferencesTests {
         #expect(prefs.renderRevision == base)
     }
 
+    @Test("htmlFullWidth defaults off, persists, and triggers a re-render")
+    func htmlFullWidthPersistsAndRerenders() throws {
+        let ud = try #require(UserDefaults(suiteName: "test.\(UUID().uuidString)"))
+        let prefsA = Preferences(defaults: ud)
+        #expect(prefsA.htmlFullWidth == false)
+
+        let base = prefsA.renderRevision
+        prefsA.htmlFullWidth = true
+        #expect(prefsA.renderRevision == base + 1)
+
+        #expect(Preferences(defaults: ud).htmlFullWidth == true)
+    }
+
     @Test("editorFocusModeEnabled persists across instances sharing UserDefaults (issue #19 rule 1.3)")
     func editorFocusModeEnabledPersists() throws {
         let suiteName = "test.\(UUID().uuidString)"

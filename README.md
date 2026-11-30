@@ -87,7 +87,7 @@ brew install --cask fen
 - **Find (Cmd+F).** One bar for the editor, the preview or both. Smart case, accent-insensitive, whole word and regex, with Replace (Option+Cmd+F) and a match strip beside the scrollbar. See [how it works](docs/ARCHITECTURE.md#find-swift-matches-each-pane-paints-one-bar-per-window-macos).
 - **Vim keys (Mac, off by default).** Normal and Insert mode with basic motions. Nothing else from Vim is included.
 - **Images.** Paste or drop an image and Fen saves it in a `<document>.assets` folder next to the file and links it.
-- **Themes.** Light and dark pairs that follow the system, custom preview CSS, and per-document `fen:` front-matter overrides.
+- **Themes.** Light and dark pairs that follow the system, custom preview CSS, a full-width preview toggle, and per-document `fen:` front-matter overrides.
 - **Safe HTML.** Inline HTML goes through a vendored [DOMPurify](https://github.com/cure53/DOMPurify) first, so a document can't run scripts.
 
 ### Sync, files and sharing

@@ -276,6 +276,8 @@ On macOS, `MarkdownNSTextView.preferredPasteboardType` overrides AppKit's pasteb
 | Every `</style` (case-insensitive, with or without `>`) | Keep the CSS from closing the tag early and running the rest as markup or script. |
 | Text past `customCSSCharacterLimit` (8,000 characters) | Bound pathological input. |
 
+**Stretch to full width** (`Preferences.htmlFullWidth`, Settings > Rendering > Layout). Five themes (GitHub, GitHub2, Clearness and their dark variants) cap `body` at 854px in a `@media screen and (min-width: 914px)` rule. `HTMLComposer.compose` sets `data-fen-full-width` on `<html>` when the preference is on, and each of those rules is `:where(html:not([data-fen-full-width])) body`, so the theme's own narrow-window margins and padding apply at every width. `:where` keeps the rule at `body` specificity, so custom CSS can still override the width. The Solarized themes have no cap, so the toggle changes nothing there. It is preview only: `composeForExport` and `composeForPrint` never set the attribute. A new theme with a width cap must gate it the same way. `PreviewFullWidthVerifyTest` checks every bundled theme.
+
 **Per-document overrides** (`DocumentPreviewOverrides` in `Shared/Models/DocumentPreviewOverrides.swift`, issue #27). A `fen:` key in a document's YAML front matter overrides the preview theme and table of contents for that document, for example `fen: { theme: GitHub2 Dark, toc: true }`.
 
 - It is parsed on every render. It is never saved and never written to `Preferences`.

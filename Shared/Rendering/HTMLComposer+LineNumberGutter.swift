@@ -86,10 +86,19 @@ extension HTMLComposer {
     /// padding (rather than a second `zoom` on `body` itself, which would double-cancel the
     /// `fontScaleCSS` zoom already there) keeps the reserved column exactly as wide as the rail
     /// it's reserving space for at every font size.
+    ///
+    /// "Stretch to full width" (`Preferences.htmlFullWidth`) reserves the column with a
+    /// transparent `border-left` instead of `padding-left`. Padding would replace the theme's own
+    /// left padding with the rail width, leaving text flush against the rail while the right side
+    /// keeps its padding. A border adds to whatever margin and padding the theme sets, so the gap
+    /// between the rail and the text matches the gap on the right at every theme and font size.
     private static func lineNumberGutterCSS(wantsDark: Bool) -> String {
         let colorScheme = wantsDark ? "dark" : "light"
         return """
-        body { padding-left: calc(3.5em * var(--fen-font-inverse-scale)); }
+        :where(html:not([data-fen-full-width])) body { padding-left: calc(3.5em * var(--fen-font-inverse-scale)); }
+        :where(html[data-fen-full-width]) body {
+            border-left: calc(3.5em * var(--fen-font-inverse-scale)) solid transparent;
+        }
         .fen-gutter-rail {
             position: fixed; top: 0; left: 0; bottom: 0; width: 3.5em;
             color-scheme: \(colorScheme);
