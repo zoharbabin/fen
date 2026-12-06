@@ -564,8 +564,10 @@ public struct SplitEditorView: View {
         options.gridTableNotice = true
         options.wikiLinks = wikiLinkResolver()
         options.renderTOC = documentOverrides.rendersTOC ?? options.renderTOC
-        let result = renderer.render(document.text, options: options)
-
+        // Off the main actor: a large note takes hundreds of ms. `renderGeneration` drops stale results.
+        let (markdown, renderer, renderOptions) = (document.text, renderer, options)
+        let result = await Task.detached(priority: .userInitiated) { renderer.render(markdown, options: renderOptions) }
+            .value
         let sanitizedBody = options.sanitizeRawHTML && HTMLSanitizer.mayContainRawHTML(document.text)
             ? await htmlSanitizer.sanitize(result.html)
             : result.html
@@ -588,8 +590,7 @@ public struct SplitEditorView: View {
     // MARK: - Computed Properties
 
     private var wordCountText: String {
-        let words = document.text.split { $0.isWhitespace || $0.isNewline }.count
-        return "\(words) words"
+        "\(WordCount.count(in: document.text)) words"
     }
 
     private var editorFont: PlatformFont {

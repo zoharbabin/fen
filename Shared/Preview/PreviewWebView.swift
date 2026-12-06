@@ -73,6 +73,7 @@ import WebKit
             )
             context.coordinator.findDriver.webView = webView
             find?.preview = context.coordinator.findDriver
+            context.coordinator.liveResize = LiveResizeObserver(webView: webView)
 
             context.coordinator.load(html: html, baseURL: baseURL, into: webView)
             context.coordinator.lastHTML = html
@@ -121,6 +122,8 @@ import WebKit
             var lastFocusLineRange: FocusLineRange?
             let schemeHandler = PreviewSchemeHandler()
             let findDriver = PreviewFindDriver()
+            /// Keeps the web view's `LiveResizeObserver` alive for as long as the view is.
+            var liveResize: LiveResizeObserver?
             private let scrollGuard = ExternalScrollGuard()
             private var reloadGeneration = 0
 
