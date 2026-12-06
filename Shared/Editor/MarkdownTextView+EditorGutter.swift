@@ -30,7 +30,9 @@
         /// staleness gate -- then marks the ruler view for redraw so it picks up the new
         /// table on its next (viewport-scoped, rule 4.3) draw pass.
         func refreshGutterLineStartOffsetsIfNeeded(text: String) {
-            guard text != gutterText else { return }
+            // Comparing a large text costs tens of milliseconds, so don't while the gutter is hidden.
+            // Showing it later rebuilds, since `gutterText` is then out of date.
+            guard parent.showLineNumbers, text != gutterText else { return }
             gutterText = text
             gutterLineStartOffsets = computeLineStartOffsets(text: text)
             gutterRulerView?.updateThickness()

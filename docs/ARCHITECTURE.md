@@ -26,6 +26,7 @@ Typing renders after a 300 ms pause, and scroll sync runs on source-line fractio
 
 - `SplitEditorView.scheduleRender()` cancels any in-flight render, waits 300 ms (skipped when `Preferences.markdownManualRender` is on), then runs `MarkdownRenderer`, `HTMLSanitizer` and `HTMLComposer`. The result goes to the `WKWebView` in `PreviewWebView`.
 - `renderGeneration` drops a render that finishes after a newer one started, because the render and sanitize steps are async.
+- `MarkdownDocument.text` is observed by hand (`access`/`withMutation`), and `refreshGutterLineStartOffsetsIfNeeded` returns early while the gutter is hidden. A `String` compare against `NSTextView.string` costs about 30 ms on a 500 KB note, and the macro-generated setter and the gutter each did one per keystroke.
 - `MarkdownRenderer.render` runs in a detached task, off the main actor, so typing stays responsive in a large note. The word count (`WordCount`) scans unicode scalars, because splitting a large `String` into `Character`s costs more than the render does.
 - Every edit reloads the page. `Shared/Resources/Extensions/mermaid.init.js` keeps rendered diagrams in `sessionStorage` (keyed by source), so a reload re-renders only the diagrams you changed. Diagrams with a `click` directive are never cached.
 - `ScrollSync` mirrors scroll position between the panes as a fraction (0.0 to 1.0) of the *source* document. An `isUpdating` flag stops each pane's update from re-triggering the other.
@@ -40,6 +41,8 @@ Typing renders after a 300 ms pause, and scroll sync runs on source-line fractio
 - Dirty marks are debounced (`scheduleSettle`), so a drag rebuilds the table once at the end, not per frame. `measureLayout` measures every element with one shared `Range`: WebKit updates every live `Range` on each DOM insert or remove, so a `Range` per element made a rebuild quadratic (tens of seconds on a 1 MB note).
 
 **Window resize on a large note.** WebKit sends the page's `resize` event after it has laid the page out, so page JS can't skip the reflow. A reflow costs about 100 ms at 60k nodes. `LiveResizeObserver` (macOS) watches `NSView.frameDidChangeNotification` on the web view and calls `window.__fenLiveResize.hold()` (`live-resize.js`). `hold()` pins `<html>` to its last settled width until the size stops changing for 120 ms, then releases it. Small notes are never held (`MIN_ELEMENTS`).
+
+The editor pane has the same problem. `MarkdownTextView.Coordinator.scrollViewDidScroll` reads `contentHeightExcludingScrollPastEnd`, which lays out the whole text, and rebuilds the editor's anchor table. On a note of 60,000 UTF-16 units or more, `deferLargeNoteReflow` (`MarkdownTextView+ReflowDeferral.swift`) skips both while the size changes. `flushDeferredReflow` runs them once after the settle window (400 ms) and re-homes the scroll fraction.
 
 **Scroll feedback loop.** Setting `document.documentElement.scrollTop` from `PreviewWebView` fires a DOM `scroll` event. WebKit dispatches it after `evaluateJavaScript`'s completion handler has already run. Without a guard, that event reads as a user scroll and feeds a slightly wrong fraction back into `ScrollSync`. The error grows the deeper you scroll.
 

@@ -271,8 +271,8 @@ import SwiftUI
             /// which `didReflow` (comparing against the anchor cache) catches; the rest look
             /// "settled" to that check purely because the previous call already rebuilt the
             /// anchors to match.
-            private var lastObservedScrollWidth: CGFloat?
-            private var lastObservedScrollVisibleHeight: CGFloat?
+            var lastObservedScrollWidth: CGFloat?
+            var lastObservedScrollVisibleHeight: CGFloat?
             /// Set while an animated window zoom/resize is still settling, so a
             /// dimension-unchanged notification arriving mid-animation still gets re-homed
             /// instead of trusted -- see `scrollViewDidScroll`'s doc comment for why a dimension
@@ -283,7 +283,8 @@ import SwiftUI
             /// no-fixed-sleep rule -- this is waiting out AppKit's own animation interval, not
             /// guessing how long unrelated work takes.
             private var reflowSettleTask: Task<Void, Never>?
-            private var isWithinReflowSettleWindow = false
+            var isWithinReflowSettleWindow = false
+            var hasDeferredReflow = false
             /// How long a dimension-unchanged notification still counts as reflow noise after
             /// the last dimension change -- covers AppKit's own window-zoom animation duration
             /// (observed well under this in manual testing) without waiting an excessive amount
@@ -476,13 +477,14 @@ import SwiftUI
             /// closes once frames stop arriving for a full `reflowSettleInterval`, however long
             /// the underlying AppKit animation actually runs.
             @MainActor
-            private func armReflowSettleWindow() {
+            func armReflowSettleWindow() {
                 isWithinReflowSettleWindow = true
                 reflowSettleTask?.cancel()
                 reflowSettleTask = Task { [weak self] in
                     try? await Task.sleep(for: Self.reflowSettleInterval)
                     guard !Task.isCancelled else { return }
                     self?.isWithinReflowSettleWindow = false
+                    self?.flushDeferredReflow()
                 }
             }
 
@@ -492,6 +494,9 @@ import SwiftUI
                       let textView, let scrollView = textView.enclosingScrollView else { return }
                 let contentView = scrollView.contentView
                 let visibleHeight = contentView.bounds.height
+                if deferLargeNoteReflow(in: textView, visibleHeight: visibleHeight) {
+                    return
+                }
                 let totalHeight = textView.contentHeightExcludingScrollPastEnd
                 guard totalHeight > visibleHeight else { return }
                 // This notification also fires for a resize -- a split-divider drag, or a window
