@@ -14,7 +14,19 @@ extension UTType {
 public final class MarkdownDocument: ReferenceFileDocument, @unchecked Sendable {
     public typealias Snapshot = String
 
-    var text: String
+    /// Observed by hand: the `@Observable` setter compares the old and new `String` on every write,
+    /// and for a text view's bridged string that compare costs about 30 ms on a 500 KB note,
+    /// on every keystroke. A write here is always a real edit, so skip the compare.
+    @ObservationIgnored private var storedText: String
+    var text: String {
+        get {
+            access(keyPath: \.text)
+            return storedText
+        }
+        set {
+            withMutation(keyPath: \.text) { storedText = newValue }
+        }
+    }
 
     /// The file URL this document was loaded from (set externally by the document group).
     public var fileURL: URL?
@@ -34,7 +46,7 @@ public final class MarkdownDocument: ReferenceFileDocument, @unchecked Sendable 
     }
 
     public init(text: String = "") {
-        self.text = text
+        storedText = text
         recordSave(text)
     }
 
@@ -50,8 +62,8 @@ public final class MarkdownDocument: ReferenceFileDocument, @unchecked Sendable 
         guard let data = configuration.file.regularFileContents else {
             throw CocoaError(.fileReadCorruptFile)
         }
-        text = String(data: data, encoding: .utf8) ?? ""
-        recordSave(text)
+        storedText = String(data: data, encoding: .utf8) ?? ""
+        recordSave(storedText)
     }
 
     public func snapshot(contentType _: UTType) throws -> String {
