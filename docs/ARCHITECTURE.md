@@ -180,9 +180,11 @@ Live preview styles the Markdown in place, inside the editor's own `NSTextStorag
 
 **Don't** position an overlay view (such as an image attachment) inside `beginEditing()` and `endEditing()` on `NSTextStorage`. Call `rect(forCharacterRange:)` after `endEditing()`. Calling it mid-edit crashes glyph generation.
 
+**Where a setting lives.** A setting that acts on more than one pane, or on the window, is in Settings > General: font size, Split View (editor on right, sync scrolling), Display (line numbers, word count) and Focus Mode. A setting that only changes the editor is in Editor, and one that only changes the preview is in Rendering. Each General group has a footer that says which panes it affects. The stored keys still start with `editor`, because renaming them would reset saved settings. `SettingsPlacementTests` checks the placement.
+
 **Editor gutter / line numbers** (issue #21)
 
-- `editorShowLineNumbers` draws line numbers in the editor (`EditorGutterRulerView`, an `NSRulerView`, on macOS) and, separately, in the preview (`computeLineNumberAnchors()` and `renderLineNumberGutter()` in `scroll-sync.js`, gated by `window.__fenShowLineNumbers`). The preview keeps divs only for the numbers within two viewports of the scroll position (`paintGutterWindow`), so a note with thousands of blocks doesn't carry thousands of absolutely positioned divs through every layout.
+- `editorShowLineNumbers` (Settings > General > Display) draws line numbers in the editor (`EditorGutterRulerView`, an `NSRulerView`, on macOS) and, separately, in the preview (`computeLineNumberAnchors()` and `renderLineNumberGutter()` in `scroll-sync.js`, gated by `window.__fenShowLineNumbers`). The preview keeps divs only for the numbers within two viewports of the scroll position (`paintGutterWindow`), so a note with thousands of blocks doesn't carry thousands of absolutely positioned divs through every layout.
 - The editor derives numbers from `computeLineStartOffsets`. The preview reads the same `data-sourcepos` metadata as the scroll anchors.
 - The preview uses each element's *starting* source line. Don't count every leaf: cmark-gfm gives each table cell its own `data-sourcepos`, so a multi-column row would be numbered once per cell.
 

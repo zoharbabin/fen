@@ -46,12 +46,59 @@ public struct SettingsView: View {
 
 // MARK: - General
 
+/// Settings that act on more than one pane, or on the window. A setting that only changes the
+/// editor lives in Editor, and one that only changes the preview lives in Rendering. Each
+/// toggle says which panes it affects.
 struct GeneralSettingsTab: View {
     @Bindable private var prefs = Preferences.shared
 
     var body: some View {
         Form {
-            Section("Behavior") {
+            Section {
+                Stepper(
+                    "Font size: \(Int(prefs.fontSize))",
+                    value: $prefs.fontSize,
+                    in: Preferences.minFontSize ... Preferences.maxFontSize
+                )
+            } header: {
+                Text("Text Size")
+            } footer: {
+                Text("Applies to the editor and the preview.")
+            }
+
+            Section {
+                Toggle("Editor on right", isOn: $prefs.editorOnRight)
+                Toggle("Sync scrolling between editor and preview", isOn: $prefs.editorSyncScrolling)
+            } header: {
+                Text("Split View")
+            } footer: {
+                Text(
+                    "Editor on right puts the preview on the left. Sync scrolling moves one pane with the other."
+                )
+            }
+
+            Section {
+                Toggle("Show line numbers", isOn: $prefs.editorShowLineNumbers)
+                Toggle("Show word count", isOn: $prefs.editorShowWordCount)
+            } header: {
+                Text("Display")
+            } footer: {
+                Text("Line numbers show in the editor and in the preview. The word count shows in the toolbar.")
+            }
+
+            Section {
+                Toggle("Focus mode", isOn: $prefs.editorFocusModeEnabled)
+                if prefs.editorFocusModeEnabled {
+                    Toggle("Dim surrounding text", isOn: $prefs.editorFocusModeDimsText)
+                    Toggle("Center active line", isOn: $prefs.editorFocusModeCentersCaret)
+                }
+            } header: {
+                Text("Focus Mode")
+            } footer: {
+                Text("Dimming applies to the editor and the preview. Centering the active line applies to the editor.")
+            }
+
+            Section("Files") {
                 Toggle("Ensure newline at end of file", isOn: $prefs.editorEnsuresNewlineAtEndOfFile)
             }
         }
@@ -71,18 +118,17 @@ struct EditorSettingsTab: View {
 
     var body: some View {
         Form {
-            Section("Font") {
+            Section {
                 HStack {
-                    Text("Font")
+                    Text("Editor font")
                     Spacer()
-                    Text("\(prefs.editorFontName), \(Int(prefs.fontSize))pt")
+                    Text(prefs.editorFontName)
                         .foregroundStyle(.secondary)
                 }
-                Stepper(
-                    "Font Size: \(Int(prefs.fontSize)) (applies to editor and preview)",
-                    value: $prefs.fontSize,
-                    in: Preferences.minFontSize ... Preferences.maxFontSize
-                )
+            } header: {
+                Text("Font")
+            } footer: {
+                Text("The text size for the editor and the preview is in General.")
             }
 
             Section("Theme") {
@@ -133,10 +179,7 @@ struct EditorSettingsTab: View {
                 Toggle("Convert tabs to spaces", isOn: $prefs.editorConvertTabs)
                 Toggle("Insert prefix in block", isOn: $prefs.editorInsertPrefixInBlock)
                 Toggle("Complete matching characters", isOn: $prefs.editorCompleteMatchingCharacters)
-                Toggle("Sync scrolling with preview", isOn: $prefs.editorSyncScrolling)
                 Toggle("Scroll past end", isOn: $prefs.editorScrollsPastEnd)
-                Toggle("Show word count", isOn: $prefs.editorShowWordCount)
-                Toggle("Show line numbers", isOn: $prefs.editorShowLineNumbers)
                 Toggle("Live preview (Experimental)", isOn: $prefs.editorLivePreviewEnabled)
                 if prefs.editorLivePreviewEnabled {
                     Text(
@@ -148,12 +191,6 @@ struct EditorSettingsTab: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 }
-                Toggle("Focus mode", isOn: $prefs.editorFocusModeEnabled)
-                if prefs.editorFocusModeEnabled {
-                    Toggle("Dim surrounding text", isOn: $prefs.editorFocusModeDimsText)
-                    Toggle("Center active line", isOn: $prefs.editorFocusModeCentersCaret)
-                }
-                Toggle("Editor on right", isOn: $prefs.editorOnRight)
                 #if os(macOS)
                     Toggle("Smart Home key", isOn: $prefs.editorSmartHome)
                     Toggle("Vim keys (Normal and Insert mode)", isOn: $prefs.editorVimMode)
