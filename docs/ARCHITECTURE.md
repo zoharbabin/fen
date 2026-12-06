@@ -25,7 +25,9 @@ graph LR
 Typing renders after a 300 ms pause, and scroll sync runs on source-line fractions, not raw pixels.
 
 - `SplitEditorView.scheduleRender()` cancels any in-flight render, waits 300 ms (skipped when `Preferences.markdownManualRender` is on), then runs `MarkdownRenderer`, `HTMLSanitizer` and `HTMLComposer`. The result goes to the `WKWebView` in `PreviewWebView`.
-- `renderGeneration` drops a render that finishes after a newer one started, because the sanitize step is async.
+- `renderGeneration` drops a render that finishes after a newer one started, because the render and sanitize steps are async.
+- `MarkdownRenderer.render` runs in a detached task, off the main actor, so typing stays responsive in a large note. The word count (`WordCount`) scans unicode scalars, because splitting a large `String` into `Character`s costs more than the render does.
+- Every edit reloads the page. `Shared/Resources/Extensions/mermaid.init.js` keeps rendered diagrams in `sessionStorage` (keyed by source), so a reload re-renders only the diagrams you changed. Diagrams with a `click` directive are never cached.
 - `ScrollSync` mirrors scroll position between the panes as a fraction (0.0 to 1.0) of the *source* document. An `isUpdating` flag stops each pane's update from re-triggering the other.
 - Each pane converts between its own pixel fraction and the source fraction. The editor uses `Shared/Editor/EditorScrollAnchors.swift`. The preview uses `window.__fenScrollSync.sourceFractionForRendered` and `renderedFractionForSource`, both from `scroll-sync.js`.
 
@@ -35,6 +37,9 @@ Typing renders after a 300 ms pause, and scroll sync runs on source-line fractio
 - `Shared/Resources/ScrollSync/scroll-sync.js` reads those attributes to build a table of source fraction to rendered fraction, and interpolates between its points ([next section](#anchor-table-interpolation-the-shared-math)).
 - The table is marked dirty by a `ResizeObserver` on `document.documentElement`, a `MutationObserver` on `document.body`, the Mermaid and MathJax ready-promises, and the font-scale zoom write. It is rebuilt on the next lookup. After a resize, WebKit clamps `scrollTop`, so `reconcileScroll` re-homes the preview to the last known source fraction.
 - Don't cache the table forever, and don't skip a rebuild because a scalar (height, width) looks unchanged. A scalar can match two different layouts mid-resize.
+- Dirty marks are debounced (`scheduleSettle`), so a drag rebuilds the table once at the end, not per frame. `measureLayout` measures every element with one shared `Range`: WebKit updates every live `Range` on each DOM insert or remove, so a `Range` per element made a rebuild quadratic (tens of seconds on a 1 MB note).
+
+**Window resize on a large note.** WebKit sends the page's `resize` event after it has laid the page out, so page JS can't skip the reflow. A reflow costs about 100 ms at 60k nodes. `LiveResizeObserver` (macOS) watches `NSView.frameDidChangeNotification` on the web view and calls `window.__fenLiveResize.hold()` (`live-resize.js`). `hold()` pins `<html>` to its last settled width until the size stops changing for 120 ms, then releases it. Small notes are never held (`MIN_ELEMENTS`).
 
 **Scroll feedback loop.** Setting `document.documentElement.scrollTop` from `PreviewWebView` fires a DOM `scroll` event. WebKit dispatches it after `evaluateJavaScript`'s completion handler has already run. Without a guard, that event reads as a user scroll and feeds a slightly wrong fraction back into `ScrollSync`. The error grows the deeper you scroll.
 
@@ -174,7 +179,7 @@ Live preview styles the Markdown in place, inside the editor's own `NSTextStorag
 
 **Editor gutter / line numbers** (issue #21)
 
-- `editorShowLineNumbers` draws line numbers in the editor (`EditorGutterRulerView`, an `NSRulerView`, on macOS) and, separately, in the preview (`computeLineNumberAnchors()` and `renderLineNumberGutter()` in `scroll-sync.js`, gated by `window.__fenShowLineNumbers`).
+- `editorShowLineNumbers` draws line numbers in the editor (`EditorGutterRulerView`, an `NSRulerView`, on macOS) and, separately, in the preview (`computeLineNumberAnchors()` and `renderLineNumberGutter()` in `scroll-sync.js`, gated by `window.__fenShowLineNumbers`). The preview keeps divs only for the numbers within two viewports of the scroll position (`paintGutterWindow`), so a note with thousands of blocks doesn't carry thousands of absolutely positioned divs through every layout.
 - The editor derives numbers from `computeLineStartOffsets`. The preview reads the same `data-sourcepos` metadata as the scroll anchors.
 - The preview uses each element's *starting* source line. Don't count every leaf: cmark-gfm gives each table cell its own `data-sourcepos`, so a multi-column row would be numbered once per cell.
 

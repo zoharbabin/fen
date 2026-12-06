@@ -140,8 +140,43 @@
     dom.appendChild(panel);
   }
 
+  // Every edit reloads the preview page, and `mermaid.render` is the slowest step on a
+  // reload (hundreds of milliseconds per diagram). `sessionStorage` outlives the reload, so
+  // a diagram whose source is unchanged is reused instead of rendered again. The cache
+  // holds only this document's current diagrams, so it never grows past what is on screen.
+  // Diagrams with `click` bindings are never cached: their handlers can't be serialized.
+  var CACHE_KEY = "fenMermaidCache";
+  var theme = window.__fenMermaidTheme || "default";
+  var stats = window.__fenMermaidStats = { rendered: 0, cached: 0 };
+
+  function loadCache() {
+    try {
+      var parsed = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
+      return parsed && parsed.theme === theme && parsed.entries ? parsed.entries : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveCache(entries) {
+    try {
+      sessionStorage.setItem(CACHE_KEY, JSON.stringify({ theme: theme, entries: entries }));
+    } catch (e) {
+      // Storage full or unavailable: diagrams just render each time.
+    }
+  }
+
+  // The SVG embeds its render id ("graphDiv3") in its root and in CSS selectors scoped to it.
+  // A diagram that moved to another index must take the new id so two diagrams never share one.
+  function retargetId(svg, fromIndex, toIndex) {
+    if (fromIndex === toIndex) return svg;
+    return svg.replace(new RegExp("graphDiv" + fromIndex + "(?![0-9])", "g"), "graphDiv" + toIndex);
+  }
+
   var init = async function() {
     var domAll = document.querySelectorAll(".language-mermaid");
+    var previous = loadCache();
+    var kept = {};
     for (var i = 0; i < domAll.length; i++) {
       var dom = domAll[i];
       var graphSource = dom.innerText || dom.textContent;
@@ -149,11 +184,23 @@
       dom = dom.parentElement;
 
       var result;
-      try {
-        result = await mermaid.render("graphDiv" + i, graphSource);
-      } catch (error) {
-        renderErrorPanel(dom, graphSource, error);
-        continue;
+      var hit = Object.prototype.hasOwnProperty.call(previous, graphSource) ? previous[graphSource] : null;
+      if (hit) {
+        result = { svg: retargetId(hit.svg, hit.index, i) };
+        kept[graphSource] = { index: i, svg: result.svg };
+        stats.cached++;
+      } else {
+        try {
+          result = await mermaid.render("graphDiv" + i, graphSource);
+        } catch (error) {
+          renderErrorPanel(dom, graphSource, error);
+          continue;
+        }
+        stats.rendered++;
+        // Flowcharts always return a `bindFunctions`, but it only does work for `click` directives.
+        if (!result.bindFunctions || !/\bclick\b/.test(graphSource)) {
+          kept[graphSource] = { index: i, svg: result.svg };
+        }
       }
 
       var container = document.createElement("div");
@@ -184,6 +231,8 @@
         result.bindFunctions(pan);
       }
     }
+
+    saveCache(kept);
 
     if (typeof window.__fenSetupMermaidZoom === "function") {
       window.__fenSetupMermaidZoom();

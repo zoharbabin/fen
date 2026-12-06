@@ -42,15 +42,6 @@
   // maxScroll as of the last reconcileScroll call, so a later call can tell a real resize
   // (this changed) apart from an ordinary scroll (this didn't).
   var lastObservedMaxScroll = null;
-  // Coalesces a burst of ResizeObserver frames (a window zoom/maximize animation) into a
-  // single scroll-position reconcile, the same way scheduleRefresh already coalesces a burst
-  // of dirtying events into one anchor rebuild -- see scheduleScrollReconcile.
-  var scrollReconcileScheduled = false;
-  // Coalesces a burst of dirtying events (several ResizeObserver frames while a split
-  // divider settles, several MutationObserver batches while Mermaid/highlight.js insert
-  // nodes) into a single repaint, the same way a burst of resize frames already costs
-  // exactly one rebuild via the lazy anchorsDirty check -- see refreshAnchorsIfStale.
-  var refreshScheduled = false;
 
   function markAnchorsDirty() {
     anchorsDirty = true;
@@ -60,60 +51,56 @@
     // anchorTableRecomputesAfterReflow/burstOfMarkDirtyCallsCostsOneRebuild, which assert a
     // burst of dirtying events costs zero rebuilds until the next explicit read. The gutter
     // is different: it's painted onto the page with nothing else ever "reading" it, so it
-    // needs a push, not a pull -- scheduled only when the feature that needs pushing is on.
-    if (window.__fenShowLineNumbers) {
-      scheduleRefresh();
-    }
-    scheduleScrollReconcile();
+    // needs a push, not a pull -- see scheduleSettle.
+    scheduleSettle();
   }
 
-  // Proactively corrects the preview's scroll position after a reflow, instead of waiting
-  // for WKWebView's own 'scroll' event -- which only fires when it has to clamp scrollTop to
-  // a smaller maxScroll. A resize that changes scrollHeight without making the existing
-  // scrollTop exceed the new maxScroll (e.g. shrinking a wide page whose scrollTop was already
-  // near the top) never triggers that clamp, so no 'scroll' event -- and therefore no
-  // reconcileScroll call -- ever fires, leaving the preview stuck at its old raw pixel offset
-  // while the editor (whose scrollViewDidScroll re-homes on every notification) moves on.
-  // Confirmed via the debug log for the "shrink, scroll, then maximize" repro: the
-  // ResizeObserver fired and rebuilt the anchor table, but zero 'JS scroll'/'PREVIEW scroll'
-  // events followed -- the clamp this whole mechanism relies on simply never happened.
-  // setTimeout (not requestAnimationFrame, for the same reason scheduleRefresh uses it) lets a
-  // burst of ResizeObserver frames during an animated window zoom collapse into one reconcile
-  // after the frame settles, rather than fighting a user's own in-progress scroll frame by frame.
-  function scheduleScrollReconcile() {
-    if (scrollReconcileScheduled || lastKnownSourceFraction === null) {
+  // Runs the work a layout change leaves behind -- repainting the gutter and re-homing the
+  // scroll position -- once the changes stop, instead of once per event. Both used to run on a
+  // 0 ms timeout after every ResizeObserver frame, so a window drag rebuilt the anchor table and
+  // rewrote every gutter number on each frame while the page was still reflowing.
+  //
+  // What each half is for (both findings come from the debug log of the original repros):
+  // - Scroll: WKWebView only fires 'scroll' when it has to clamp scrollTop to a smaller
+  //   maxScroll. A resize that changes scrollHeight without that clamp (shrinking a wide page
+  //   whose scrollTop was near the top) never fires it, so reconcileScroll never ran and the
+  //   preview stayed at its old pixel offset while the editor moved on. This timer runs it anyway.
+  // - Gutter: nothing else ever reads the gutter, so a layout change with no later scroll or
+  //   `resize` event (the split view settling its frame size, Mermaid/MathJax/highlight.js
+  //   inserting content after first paint) would freeze every number at a stale position.
+  //
+  // `setTimeout`, not `requestAnimationFrame`: rAF only fires while a display link drives the
+  // page (see ScrollSyncJS.swift's scrollObserverJS doc comment), which an off-screen WKWebView
+  // or `swift test`'s headless one never has. The wait restarts on every event, so a burst costs
+  // one run. `SETTLE_MAX_WAIT_MS` caps the total wait, so a page that keeps changing (Mermaid
+  // inserting diagrams one by one) still gets a gutter repaint every half second.
+  var SETTLE_DELAY_MS = 100;
+  var SETTLE_MAX_WAIT_MS = 500;
+  var settleTimer = null;
+  var settleFirstEventAt = 0;
+
+  function scheduleSettle() {
+    if (!window.__fenShowLineNumbers && lastKnownSourceFraction === null) {
       return;
     }
-    scrollReconcileScheduled = true;
-    setTimeout(function () {
-      scrollReconcileScheduled = false;
+    var now = Date.now();
+    if (settleTimer === null) {
+      settleFirstEventAt = now;
+    } else {
+      clearTimeout(settleTimer);
+    }
+    var wait = Math.max(0, Math.min(SETTLE_DELAY_MS, settleFirstEventAt + SETTLE_MAX_WAIT_MS - now));
+    settleTimer = setTimeout(runSettle, wait);
+  }
+
+  function runSettle() {
+    settleTimer = null;
+    if (lastKnownSourceFraction !== null) {
+      // Rebuilds the anchors itself when they're stale, and so repaints the gutter too.
       reconcileScroll(document.documentElement.scrollTop);
-    }, 0);
-  }
-
-  // Proactively pulls the dirty flag for the gutter instead of leaving it purely passive.
-  // Before this, a ResizeObserver/MutationObserver firing with no later scroll or
-  // `resize`/`load` DOM event (e.g. the split view's WKWebView settling its frame size after
-  // launch, or Mermaid/MathJax/highlight.js inserting content after the page's first paint,
-  // with the user never scrolling) left every gutter number frozen at whatever pixel position
-  // the very first, possibly pre-layout-settled paint computed -- visibly wrong the further
-  // down the document a block sits, since each stale number compounds the drift of every
-  // block above it. Deliberately `setTimeout`, not `requestAnimationFrame`: rAF only fires
-  // while a display link is driving the page (see ScrollSyncJS.swift's scrollObserverJS doc
-  // comment, which hit this exact gap and abandoned rAF for the same reason), which a
-  // background/off-screen WKWebView -- or `swift test`'s headless one -- never has. A 0ms
-  // timeout still coalesces a synchronous burst of triggers (several ResizeObserver frames,
-  // several MutationObserver batches in the same tick) into one repaint, since they all
-  // schedule before any timeout callback gets a chance to run.
-  function scheduleRefresh() {
-    if (refreshScheduled) {
-      return;
-    }
-    refreshScheduled = true;
-    setTimeout(function () {
-      refreshScheduled = false;
+    } else if (window.__fenShowLineNumbers) {
       refreshAnchorsIfStale();
-    }, 0);
+    }
   }
 
   // Exposed so `ScrollSyncJS.swift`'s `fontScaleAssignmentJS` can force a rebuild right
@@ -128,10 +115,11 @@
       return;
     }
     anchorsDirty = false;
-    anchors = computeAnchors();
+    var measured = measureLayout(!!window.__fenShowLineNumbers);
+    anchors = measured.anchors;
     anchorsScrollHeight = document.documentElement.scrollHeight;
     if (window.__fenShowLineNumbers) {
-      lineNumberAnchors = computeLineNumberAnchors();
+      lineNumberAnchors = measured.lines;
       renderLineNumberGutter();
     }
     // Exposed only for Tests/FenTests/ScrollSyncVerifyTest.swift, mirroring
@@ -159,7 +147,7 @@
   // though no mutation fires.
   // Ignores a mutation batch that is nothing but renderLineNumberGutter's own
   // .fen-gutter-line add/remove churn -- without this, markAnchorsDirty (now that it
-  // actively schedules a repaint, see scheduleRefresh) would re-trigger itself forever:
+  // actively schedules a repaint, see scheduleSettle) would re-trigger itself forever:
   // refreshAnchorsIfStale repaints the gutter -> that DOM write is observed here -> marks
   // dirty again -> schedules another repaint -> repeat every animation frame, permanently.
   function isOnlyGutterChurn(mutations) {
@@ -200,7 +188,7 @@
     window.MathJax.startup.promise.then(markAnchorsDirty, markAnchorsDirty);
   }
 
-  // Shared by computeAnchors and computeLineNumberAnchors so both read the same
+  // Shared by every measuring pass in measureLayout so they all read the same
   // data-sourcepos parsing rule (rule 4.1/5.1) -- they differ only in which elements
   // they collect and what they do with the parsed line, not in how a line is parsed.
   function parseStartLine(element) {
@@ -211,7 +199,7 @@
     return parseInt(pos.split(":")[0], 10);
   }
 
-  // Shared by computeAnchors and computeLineNumberAnchors. Always measures via a Range over
+  // Shared by measureLayout and the gutter. Always measures via a Range over
   // the element's contents rather than the element's own `getBoundingClientRect()`, for two
   // reasons: (1) `getBoundingClientRect()` reports every field as 0 for an element with
   // `display: contents` -- it has no CSS box of its own to measure. HTMLComposer's
@@ -243,40 +231,81 @@
     return rect.top + window.scrollY;
   }
 
+  // One Range for every measurement, never a new one per element. WebKit keeps each Range
+  // registered with its Document until garbage collection, and updates every registered Range
+  // on every node insertion and removal. A rebuild used to create one Range per element (tens
+  // of thousands on a large note) and then add and remove one gutter div per block. Each of
+  // those DOM writes walked all the live Ranges, so a single gutter rebuild took about a
+  // minute on a 1 MB note and froze the preview. With one Range, a mutation costs the same as
+  // on a page with no Range at all.
+  var measureRange = null;
+
   function rangeRectFor(element) {
-    var range = document.createRange();
-    range.selectNodeContents(element);
-    return range.getBoundingClientRect();
+    if (measureRange === null) {
+      measureRange = document.createRange();
+    }
+    measureRange.selectNodeContents(element);
+    return measureRange.getBoundingClientRect();
   }
 
-  function computeAnchors() {
+  // Every data-sourcepos element except table cells, in document order. A cell starts on the
+  // same source line as its row, so it can never add an anchor its <tr> hasn't (the monotonic
+  // filter in buildAnchors drops an equal source line), and cmark-gfm marks every cell of every
+  // row. Skipping them cuts the elements measured to roughly a third on a table-heavy note.
+  function collectMeasuredElements() {
+    return document.querySelectorAll("[data-sourcepos]:not(td):not(th)");
+  }
+
+  // True when `elements[index]` is a leaf: no later element in document order sits inside it.
+  // A descendant always follows its ancestor directly in document order, so the next element
+  // is the only one to check. This replaces a querySelector per element, which walked each
+  // element's whole subtree.
+  function isLeafAt(elements, index) {
+    return index === elements.length - 1 || !elements[index].contains(elements[index + 1]);
+  }
+
+  // Builds the scroll anchor table and the gutter's {line, top} pairs from one measuring pass.
+  // Both used to measure every element separately. `wantLines` is false when the gutter is off,
+  // so a page without line numbers only pays for the anchors. See collectLeafSourceposElements
+  // for the leaf rule and rule 3.3 for why a block is numbered once, at its first line.
+  function measureLayout(wantLines) {
     var maxScroll = document.documentElement.scrollHeight - document.documentElement.clientHeight;
     var totalLines = window.__fenTotalSourceLines || 0;
-    if (maxScroll <= 0 || totalLines <= 0) {
-      return [];
+    var wantAnchors = maxScroll > 0 && totalLines > 0;
+    var wantLineNumbers = wantLines && totalLines > 0;
+    if (!wantAnchors && !wantLineNumbers) {
+      return { anchors: [], lines: [] };
     }
 
     // data-sourcepos is relative to the Markdown after front-matter stripping;
     // add the stripped line count back to land on the raw source line the editor shows.
     var lineOffset = window.__fenSourceLineOffset || 0;
-
-    var elements = document.querySelectorAll("[data-sourcepos]");
+    var elements = collectMeasuredElements();
     var raw = [];
+    var lines = [];
     for (var i = 0; i < elements.length; i++) {
       var startLine = parseStartLine(elements[i]);
       if (isNaN(startLine)) {
         continue;
       }
       var top = elementTop(elements[i]);
-      raw.push({
-        source: Math.max(0, Math.min(1, (startLine - 1 + lineOffset) / totalLines)),
-        rendered: Math.max(0, Math.min(1, top / maxScroll)),
-      });
+      if (wantAnchors) {
+        raw.push({
+          source: Math.max(0, Math.min(1, (startLine - 1 + lineOffset) / totalLines)),
+          rendered: Math.max(0, Math.min(1, top / maxScroll)),
+        });
+      }
+      if (wantLineNumbers && isLeafAt(elements, i)) {
+        lines.push({ line: startLine + lineOffset, top: top });
+      }
     }
+    return { anchors: wantAnchors ? filterAnchors(raw) : [], lines: lines };
+  }
 
-    // Anchors come from the DOM in document order, so both axes are already
-    // close to non-decreasing; drop anything that would still make the
-    // interpolation table non-monotonic.
+  // Anchors come from the DOM in document order, so both axes are already
+  // close to non-decreasing; drop anything that would still make the
+  // interpolation table non-monotonic.
+  function filterAnchors(raw) {
     var filtered = [{ source: 0, rendered: 0 }];
     for (var j = 0; j < raw.length; j++) {
       var candidate = raw[j];
@@ -302,39 +331,14 @@
   // the documented "starting source line, not one number per source line it spans"
   // convention (rule 3.3).
   function collectLeafSourceposElements() {
-    var all = document.querySelectorAll("[data-sourcepos]:not(td):not(th)");
+    var all = collectMeasuredElements();
     var leaves = [];
     for (var i = 0; i < all.length; i++) {
-      if (!all[i].querySelector("[data-sourcepos]:not(td):not(th)")) {
+      if (isLeafAt(all, i)) {
         leaves.push(all[i]);
       }
     }
     return leaves;
-  }
-
-  // One {line, top} pair per leaf data-sourcepos block (issue #21) -- `line` is that
-  // block's raw (front-matter-inclusive) starting source line, `top` its rendered pixel
-  // position, both computed the same way computeAnchors already does. This is the
-  // documented source-line-numbering choice (rule 3.3): a block spanning several raw
-  // source lines (a wrapped paragraph, a multi-line table row) is marked once, at its
-  // first line, not once per raw line it spans.
-  function computeLineNumberAnchors() {
-    var totalLines = window.__fenTotalSourceLines || 0;
-    if (totalLines <= 0) {
-      return [];
-    }
-    var lineOffset = window.__fenSourceLineOffset || 0;
-    var elements = collectLeafSourceposElements();
-    var result = [];
-    for (var i = 0; i < elements.length; i++) {
-      var startLine = parseStartLine(elements[i]);
-      if (isNaN(startLine)) {
-        continue;
-      }
-      var top = elementTop(elements[i]);
-      result.push({ line: startLine + lineOffset, top: top });
-    }
-    return result;
   }
 
   // Draws `lineNumberAnchors` into the preview's whole-document gutter (issue #21).
@@ -346,7 +350,7 @@
   // so a rebuild happens exactly when the anchor table itself would rebuild (rule 4.2).
   // Writes only numeric textContent, never innerHTML (rule 2.2) -- document-derived
   // text never reaches this gutter, only the integer line numbers already reused by
-  // computeAnchors above.
+  // measureLayout above.
   function renderLineNumberGutter() {
     // The rail (background + divider, styled to match the editor gutter's own ruler chrome --
     // see lineNumberGutterCSS's doc comment in HTMLComposer.swift) is `position: fixed`, so
@@ -363,17 +367,101 @@
       document.body.appendChild(rail);
     }
 
-    var stale = document.querySelectorAll(".fen-gutter-line");
-    for (var i = 0; i < stale.length; i++) {
-      stale[i].remove();
+    paintGutterWindow();
+  }
+
+  // Only the numbers near the viewport exist as divs. A note with ten thousand blocks used to
+  // get ten thousand absolutely positioned divs, and every layout change rewrote their `top`,
+  // so laying out and painting the gutter cost more than the page itself. The window is the
+  // viewport plus GUTTER_BUFFER_VIEWPORTS above and below, so a fast scroll doesn't outrun it,
+  // and it follows the scroll position (see scheduleGutterWindow). A short note fits inside
+  // the window whole, so it gets every number, as before.
+  //
+  // Each div is reused while it stays in the window, and only `top` or the text is written when
+  // it changed, so a resize that moves a handful of numbers writes a handful of styles.
+  var GUTTER_BUFFER_VIEWPORTS = 2;
+  var GUTTER_SLACK = 20; // extra entries on each side, in case tops aren't strictly sorted
+  var gutterNodes = new Map(); // anchor index -> { el, top, line }
+
+  // First index whose top is >= `value`, assuming tops rise with the document (they do: the
+  // anchors come from the DOM in document order).
+  function lowerBoundByTop(value) {
+    var low = 0;
+    var high = lineNumberAnchors.length;
+    while (low < high) {
+      var mid = (low + high) >> 1;
+      if (lineNumberAnchors[mid].top < value) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
     }
-    for (var j = 0; j < lineNumberAnchors.length; j++) {
-      var lineDiv = document.createElement("div");
-      lineDiv.className = "fen-gutter-line";
-      lineDiv.style.top = lineNumberAnchors[j].top + "px";
-      lineDiv.textContent = String(lineNumberAnchors[j].line);
-      document.body.appendChild(lineDiv);
+    return low;
+  }
+
+  function paintGutterWindow() {
+    var viewport = document.documentElement.clientHeight || window.innerHeight || 0;
+    var scrollTop = window.scrollY || 0;
+    var from = Math.max(0, lowerBoundByTop(scrollTop - GUTTER_BUFFER_VIEWPORTS * viewport) - GUTTER_SLACK);
+    var to = Math.min(
+      lineNumberAnchors.length,
+      lowerBoundByTop(scrollTop + (1 + GUTTER_BUFFER_VIEWPORTS) * viewport) + GUTTER_SLACK
+    );
+
+    gutterNodes.forEach(function (node, index) {
+      if (index < from || index >= to) {
+        node.el.remove();
+        gutterNodes.delete(index);
+      }
+    });
+
+    var fragment = null;
+    for (var k = from; k < to; k++) {
+      var anchor = lineNumberAnchors[k];
+      var top = anchor.top + "px";
+      var node = gutterNodes.get(k);
+      if (!node) {
+        var el = document.createElement("div");
+        el.className = "fen-gutter-line";
+        el.style.top = top;
+        el.textContent = String(anchor.line);
+        gutterNodes.set(k, { el: el, top: top, line: anchor.line });
+        fragment = fragment || document.createDocumentFragment();
+        fragment.appendChild(el);
+        continue;
+      }
+      if (node.top !== top) {
+        node.el.style.top = top;
+        node.top = top;
+      }
+      if (node.line !== anchor.line) {
+        node.el.textContent = String(anchor.line);
+        node.line = anchor.line;
+      }
     }
+    if (fragment) {
+      document.body.appendChild(fragment);
+    }
+  }
+
+  // Moves the gutter's window as the page scrolls. rAF keeps it in step with painting; the
+  // timeout is the fallback for a page with no display link (a headless test view, a window in
+  // the background), where rAF never fires. Whichever runs first cancels the other.
+  var gutterScrollFrame = 0;
+  var gutterScrollTimer = null;
+
+  function scheduleGutterWindow() {
+    if (!window.__fenShowLineNumbers || gutterScrollTimer !== null) {
+      return;
+    }
+    var run = function () {
+      cancelAnimationFrame(gutterScrollFrame);
+      clearTimeout(gutterScrollTimer);
+      gutterScrollTimer = null;
+      paintGutterWindow();
+    };
+    gutterScrollFrame = requestAnimationFrame(run);
+    gutterScrollTimer = setTimeout(run, 100);
   }
 
   // The same piecewise-linear-interpolation-with-clamped-endpoints technique as
@@ -510,13 +598,20 @@
       refreshAnchorsIfStale();
       return lineNumberAnchors;
     },
+    // Exposed for Tests/FenTests/ScrollSyncMeasureEquivalenceVerifyTest.swift, which checks
+    // this table against a plain reference measurement of every element.
+    anchorTable: function () {
+      refreshAnchorsIfStale();
+      return anchors;
+    },
   };
 
   if (typeof window.addEventListener != "undefined") {
     window.addEventListener("load", refreshAnchorsIfStale, false);
-    window.addEventListener("resize", refreshAnchorsIfStale, false);
+    window.addEventListener("scroll", scheduleGutterWindow, { passive: true });
+    window.addEventListener("resize", markAnchorsDirty, false);
   } else {
     window.attachEvent("onload", refreshAnchorsIfStale);
-    window.attachEvent("onresize", refreshAnchorsIfStale);
+    window.attachEvent("onresize", markAnchorsDirty);
   }
 })();

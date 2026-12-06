@@ -335,13 +335,17 @@ public struct HTMLComposer: Sendable {
     private func scrollSyncTags(sourceLineCount: Int, sourceLineOffset: Int) -> [String] {
         guard let scrollSyncJS = loadResourceFile(name: "scroll-sync", ext: "js", subdirectory: "ScrollSync")
         else { return [] }
-        return [
+        var tags = [
             inlineScript(
                 "window.__fenTotalSourceLines = \(sourceLineCount); " +
                     "window.__fenSourceLineOffset = \(sourceLineOffset);"
             ),
             inlineScript(scrollSyncJS),
         ]
+        if let liveResizeJS = loadResourceFile(name: "live-resize", ext: "js", subdirectory: "ScrollSync") {
+            tags.append(inlineScript(liveResizeJS))
+        }
+        return tags
     }
 
     private func htmlDocument(
