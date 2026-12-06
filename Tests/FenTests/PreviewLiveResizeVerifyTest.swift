@@ -47,7 +47,11 @@ struct PreviewLiveResizeVerifyTest {
         _ = try await pollUntilTrue(webView, js: "!window.__fenLiveResize.isHeld()")
         let finalWidth = try await webView
             .evaluateJavaScript("document.documentElement.getBoundingClientRect().width") as? Double ?? 0
-        #expect(abs(finalWidth - 760) < 1, "layout width is \(finalWidth) after the drag, expected 760")
+        // The viewport minus a classic scrollbar, which CI's WebKit shows (15px) and overlay ones don't.
+        let viewport = try await webView
+            .evaluateJavaScript("document.documentElement.clientWidth") as? Double ?? 0
+        #expect(abs(finalWidth - viewport) < 1, "layout width is \(finalWidth) after the drag, viewport is \(viewport)")
+        #expect(viewport > 700 && viewport <= 760, "viewport is \(viewport), expected about 760")
         let pinned = try await webView.evaluateJavaScript("document.documentElement.style.width") as? String ?? "?"
         #expect(pinned.isEmpty, "the pinned width should be gone, found \(pinned)")
         withExtendedLifetime(observer) {}
