@@ -200,6 +200,20 @@ On macOS 26, the split divider and the outline sidebar paint through the toolbar
 
 If another AppKit view type inside an `HSplitView` window bleeds into the toolbar, extend `apply()`, `clip(_:to:)` and `observe(_:window:)` in `SplitDividerToolbarClip` instead of writing a second mechanism.
 
+## Window size, position and layout: two remembered values
+
+A new document window opens at the frame you last moved or resized, in the layout you last picked. Two preferences hold this: `lastWindowFrame` (macOS only) and `lastViewMode`.
+
+- **Windows macOS restores keep their own frame.** The system already reopens the windows that were open at quit. The remembered frame only applies to a window you open fresh (Finder, Dock, File > Open, New). `FenApp_macOS.swift` passes it through `defaultWindowPlacement`, and a restored window ignores that.
+- **One coordinate space.** `WindowFrameMemory` (`Shared/Views/WindowFrameMemory.swift`) stores `x y w h` with the origin at the top left of the primary screen and y growing down. That's what `defaultWindowPlacement` takes. `WindowFrameSpace` in `WindowFrameRecorder.swift` converts from AppKit's bottom-left frames.
+- **Always on a connected screen.** `WindowFrameMemory.placed` moves the frame onto the screen it overlaps most (the first screen if a monitor is gone), shrinks it to fit and keeps the 600 x 400 minimum.
+- **Cascade.** Each window already open shifts the next one down and right by 22 points. The macOS window system may add its own offset on top.
+- **Only your changes are saved.** `WindowFrameRecorder` (a background view on every document window) saves after you move or resize, once the move settles. It also saves on close and quit. Moves and resizes in a window's first second are setup, so they only update the baseline. Without that rule, a window opened at a cascaded frame would save that frame and walk the saved frame across the screen. Full screen and minimized windows aren't saved.
+- **Layout.** `SplitEditorView.viewMode` starts from `ViewMode.remembered` and `viewModeDidChange(to:)` saves each change. Live Preview forces Editor, and that forced change isn't saved. The layout memory works on iOS too. Nothing else is remembered there.
+- **Not remembered:** the Split divider position (`HSplitView` doesn't expose it) and the layout of a window macOS restores, which comes back in the last remembered layout.
+
+`WindowFrameMemoryTests` covers the placement rules and the preference round trip.
+
 ## Resource bundle resolution (`Shared/CoreBundle.swift`)
 
 Always load FenCore resources through `coreBundle`, never `Bundle.module`.

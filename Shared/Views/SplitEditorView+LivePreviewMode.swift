@@ -36,5 +36,10 @@ extension SplitEditorView {
             stashedViewModeBeforeLivePreview = nil
             preferences.editorLivePreviewEnabled = false
         }
+        // Remember the layout the user picked. While Live Preview holds the view to `.editorOnly`
+        // that is its doing, not the user's choice, so the layout it covered stays remembered.
+        if !preferences.editorLivePreviewEnabled {
+            preferences.lastViewMode = newValue.rawValue
+        }
     }
 }

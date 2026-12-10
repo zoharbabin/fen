@@ -13,6 +13,11 @@ extension SplitEditorView {
         case split = "Split"
         case editorOnly = "Editor"
         case previewOnly = "Preview"
+
+        /// The layout the user last chose (`Preferences.lastViewMode`), which a new window opens in.
+        static var remembered: ViewMode {
+            ViewMode(rawValue: Preferences.shared.lastViewMode) ?? .split
+        }
     }
 }
 
