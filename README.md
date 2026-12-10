@@ -85,6 +85,8 @@ brew install --cask fen
 - **Live preview mode (Experimental, Cmd+Shift+P).** Hides Markdown markers away from the caret and shows the styling they mean, while the file stays plain text. See [how it works](docs/ARCHITECTURE.md#slash-command-menu-focus-mode-live-preview-and-the-editor-gutter).
 - **Writing tools.** Slash-command menu, outline sidebar (Cmd+Shift+O), focus mode (Cmd+Shift+F), synced line numbers, a formatting toolbar, auto-pair and list continuation.
 - **Find (Cmd+F).** One bar for the editor, the preview or both. Smart case, accent-insensitive, whole word and regex, with Replace (Option+Cmd+F) and a match strip beside the scrollbar. See [how it works](docs/ARCHITECTURE.md#find-swift-matches-each-pane-paints-one-bar-per-window-macos).
+- **Remembers your window.** New windows open at the size, position and layout (Split, Editor or Preview) you last used. A frame that would land off screen moves onto a connected screen. On iPhone and iPad, Fen remembers the layout only. See [how it works](docs/ARCHITECTURE.md#window-size-position-and-layout-two-remembered-values).
+- **Large notes.** Markdown renders off the main thread, a window resize holds the preview's layout until you stop, and typing never compares the whole text. See [how it works](docs/ARCHITECTURE.md#large-notes-never-compare-the-whole-text).
 - **Vim keys (Mac, off by default).** Normal and Insert mode with basic motions. Nothing else from Vim is included.
 - **Images.** Paste or drop an image and Fen saves it in a `<document>.assets` folder next to the file and links it.
 - **Themes.** Light and dark pairs that follow the system, custom preview CSS, a full-width preview toggle, and per-document `fen:` front-matter overrides.

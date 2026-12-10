@@ -7,8 +7,13 @@ Fen is built and maintained by Zohar Babin (https://zoharbabin.com/), CSO at Kal
 ## What Fen is
 
 - A rewrite of the original MacDown (Objective-C, by Tzu-ping Chung) in pure Swift and SwiftUI, sharing a cross-platform core (`FenCore`) between the macOS and iOS apps.
-- Live Markdown preview with editor/preview scroll sync, syntax highlighting, MathJax, and Mermaid diagram rendering.
-- GitHub-Flavored Markdown via Apple's swift-cmark (tables, task lists, strikethrough, autolinks, footnotes).
+- Live Markdown preview with editor/preview scroll sync and syntax highlighting. MathJax, Mermaid diagrams, GeoJSON maps and a 3D viewer for STL files are off until you turn them on in Settings > Rendering.
+- GitHub-Flavored Markdown via Apple's swift-cmark (tables, task lists, strikethrough, autolinks, footnotes, alerts, `==highlight==`).
+- Find and Replace (Mac) across the editor, the preview or both: smart case, accent-insensitive, whole word, regex, and a count of matches in your other notes.
+- Themes in light and dark pairs, custom preview CSS, an optional full-width preview, and per-document `fen:` front-matter overrides.
+- Export to HTML and PDF, print, and the `fen-export` command-line tool for batches.
+- New windows open at the size, position and layout (Split, Editor or Preview) you last used. On iOS only the layout is remembered.
+- Tuned for very large notes: Markdown renders off the main thread, window resizes hold the preview layout, and typing doesn't compare the whole text.
 - An optional WYSIWYG-in-source live preview editing mode, a slash-command menu for inserting blocks, focus/typewriter mode, and synced line-number gutters between editor and preview.
 - A Quick Look extension that renders `.md` files in Finder's preview panel, and a first-run sample document for new installs.
 - Workspaces: add any number of folders, with or without git. Fen lists their notes without opening each file.
