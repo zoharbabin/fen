@@ -126,7 +126,7 @@ import SwiftUI
             paragraphStyle.lineSpacing = lineSpacing
             textView.defaultParagraphStyle = paragraphStyle
 
-            textView.string = text
+            textView.setCurrentText(text)
             textView.delegate = context.coordinator
             textView.imagePasteCoordinator = context.coordinator
             context.coordinator.textView = textView
@@ -192,9 +192,9 @@ import SwiftUI
             }
 
             // Update text only if it changed externally (not from user typing).
-            if textView.string != text {
+            if textView.currentText != text {
                 let selectedRanges = textView.selectedRanges
-                textView.string = text
+                textView.setCurrentText(text)
                 textView.selectedRanges = selectedRanges
                 // `string =` posts no change notification, so Find would keep counting the old text.
                 let find = find
@@ -230,7 +230,7 @@ import SwiftUI
             }
 
             scrollView.rulersVisible = showLineNumbers
-            context.coordinator.refreshGutterLineStartOffsetsIfNeeded(text: textView.string)
+            context.coordinator.refreshGutterLineStartOffsetsIfNeeded(text: textView.currentText)
             // refreshGutterLineStartOffsetsIfNeeded's own updateThickness() call only fires on a
             // text change; a zoom step changes the number label's rendered width with the text
             // held constant, so it needs this separate trigger or the ruler keeps its stale
@@ -255,11 +255,11 @@ import SwiftUI
             private var lastAppliedScrollFraction: CGFloat?
             private var lastAppliedTotalHeight: CGFloat?
             private var anchors: [EditorLineAnchor] = []
-            private var anchorText: String?
+            private var anchorStamp: TextStamp?
             private var anchorHeight: CGFloat = 0
             private var anchorVisibleHeight: CGFloat = 0
             /// The breakpoints (issue #113) the current `anchors` table was built from -- part of
-            /// the staleness fingerprint alongside `anchorText`/`anchorHeight`/`anchorVisibleHeight`,
+            /// the staleness fingerprint alongside `anchorStamp`/`anchorHeight`/`anchorVisibleHeight`,
             /// since a re-render can change which lines the preview's `data-sourcepos` walk landed
             /// on without changing the text itself (e.g. a preference toggle changing what renders
             /// as a block).
@@ -330,7 +330,7 @@ import SwiftUI
             /// `EditorGutterRulerView` and `MarkdownTextView+EditorGutter.swift` read/write these
             /// from other files.
             var gutterLineStartOffsets: [Int] = []
-            var gutterText: String?
+            var gutterStamp: TextStamp?
             /// The ruler view drawing this Coordinator's gutter, installed by
             /// `installGutterRulerView`. Not `private`: `updateNSView` toggles its visibility.
             var gutterRulerView: EditorGutterRulerView?
@@ -370,13 +370,13 @@ import SwiftUI
             func textDidChange(_ notification: Notification) {
                 guard !isPerformingProgrammaticTextEdit,
                       let textView = notification.object as? MarkdownNSTextView else { return }
-                parent.text = textView.string
+                parent.text = textView.currentText
                 parent.onTextChange?()
                 parent.find?.documentChanged()
                 applyFocusModeIfNeeded(in: textView)
                 recenterCaretOnActiveLine(in: textView)
                 recomputeSlashMenu(in: textView)
-                refreshGutterLineStartOffsetsIfNeeded(text: textView.string)
+                refreshGutterLineStartOffsetsIfNeeded(text: textView.currentText)
                 applyLivePreviewStylingIfNeeded(in: textView, fullDocument: false)
                 noteEdit()
                 reportSelection(in: textView)
@@ -450,17 +450,17 @@ import SwiftUI
             /// height changed since the last build (word wrap makes a naive line-count fraction
             /// diverge from where a line actually sits once laid out). `rendered` is normalized
             /// against `totalHeight - visibleHeight` (see `EditorScrollAnchors.swift`), so a
-            /// pane-height-only resize (e.g. the window's height changing with no split-divider
-            /// move, `totalHeight` unchanged) shifts that normalization without this check
-            /// noticing unless `visibleHeight` is part of the fingerprint too.
+            /// pane-height-only resize (a height change with no split-divider move, `totalHeight`
+            /// unchanged) shifts that normalization, so `visibleHeight` is in the fingerprint too.
             @MainActor
             private func refreshAnchorsIfNeeded(
                 text: String, totalHeight: CGFloat, visibleHeight: CGFloat, breakpoints: [Int]
             ) {
-                guard text != anchorText || totalHeight != anchorHeight || visibleHeight != anchorVisibleHeight
+                let stamp = TextStamp(text: text, generation: textGeneration)
+                guard stamp != anchorStamp || totalHeight != anchorHeight || visibleHeight != anchorVisibleHeight
                     || breakpoints != anchorBreakpoints
                 else { return }
-                anchorText = text
+                anchorStamp = stamp
                 anchorHeight = totalHeight
                 anchorVisibleHeight = visibleHeight
                 anchorBreakpoints = breakpoints
@@ -531,7 +531,7 @@ import SwiftUI
                 }
                 let didReflow = dimensionsChanged || isWithinReflowSettleWindow
                 refreshAnchorsIfNeeded(
-                    text: textView.string,
+                    text: textView.currentText,
                     totalHeight: totalHeight,
                     visibleHeight: visibleHeight,
                     breakpoints: parent.breakpoints
@@ -580,7 +580,7 @@ import SwiftUI
                     || lastAppliedTotalHeight != totalHeight
                 else { return }
                 refreshAnchorsIfNeeded(
-                    text: documentView.string,
+                    text: documentView.currentText,
                     totalHeight: totalHeight,
                     visibleHeight: visibleHeight,
                     breakpoints: parent.breakpoints

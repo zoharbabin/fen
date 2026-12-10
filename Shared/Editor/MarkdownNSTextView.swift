@@ -1,5 +1,6 @@
 #if os(macOS)
     import AppKit
+    import Highlightr
     import UniformTypeIdentifiers
 
     /// Lets `MarkdownNSTextView`'s pasteboard override call back into its owning
@@ -19,6 +20,35 @@
         /// Whether a `LivePreviewSettingsWatch` is running for this view.
         var isWatchingLivePreviewSettings = false
         weak var imagePasteCoordinator: ImagePasteCoordinating?
+
+        private var cachedText: (generation: Int, text: String)?
+
+        /// The text as a Swift string, rebuilt only after an edit changed the characters. Every
+        /// caller between two edits gets the same string, so comparing two reads (the gutter's and
+        /// the scroll anchors' staleness checks, `updateNSView`'s "did the binding change" check)
+        /// is an identity check. Comparing `string` with a copy costs about 200 ms on a 5 MB note,
+        /// and the editor did it dozens of times while the note opened.
+        var currentText: String {
+            guard let storage = textStorage as? CodeAttributedString else { return string }
+            if let cachedText, cachedText.generation == storage.editGeneration {
+                return cachedText.text
+            }
+            // `string` is a view onto the text storage. Comparing two of those takes 130 ms or more on a 5 MB
+            // note, against 1 ms for plain Swift strings, and SwiftUI compares the document's text on every
+            // update. One 15 ms copy per edit keeps every later compare cheap.
+            let text = String(decoding: Array(string.utf8), as: UTF8.self)
+            cachedText = (storage.editGeneration, text)
+            return text
+        }
+
+        /// Puts `text` into the view and remembers that string as the current text, so the binding
+        /// that supplied it compares equal by identity from now on.
+        func setCurrentText(_ text: String) {
+            string = text
+            if let storage = textStorage as? CodeAttributedString {
+                cachedText = (storage.editGeneration, text)
+            }
+        }
 
         /// Subviews added on top of the text (e.g. the slash-command menu popup, issue #1) that
         /// must stay reachable by accessibility clients -- `NSTextView` overrides

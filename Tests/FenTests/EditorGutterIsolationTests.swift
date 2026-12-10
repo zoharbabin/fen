@@ -97,7 +97,7 @@ struct EditorGutterIsolationTests {
         #expect(coordinatorB.gutterLineStartOffsets == computeLineStartOffsets(text: sharedText))
     }
 
-    /// Rule 4.2 (issue #21): a refresh call whose text matches the last-built `gutterText`
+    /// Rule 4.2 (issue #21): a refresh call whose text matches the last-built `gutterStamp`
     /// must skip recomputation entirely, not just happen to produce the same table. Proven by
     /// planting a sentinel value the real recompute would never produce, then calling refresh
     /// again with unchanged text -- if the guard didn't gate the rebuild, the sentinel would be

@@ -106,7 +106,7 @@ public struct SplitEditorView: View {
             }
 
         let withChangeHandlers = base
-            .onChange(of: document.text) { _, _ in
+            .onChange(of: document.textRevision) { _, _ in
                 scheduleRender()
                 autosaveController.textDidChange()
             }

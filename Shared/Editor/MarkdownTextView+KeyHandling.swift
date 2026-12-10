@@ -226,7 +226,7 @@
             textView.textStorage?.replaceCharacters(in: range, with: replacement)
             textView.didChangeText()
             isPerformingProgrammaticTextEdit = false
-            parent.text = textView.string
+            parent.text = (textView as? MarkdownNSTextView)?.currentText ?? textView.string
             parent.onTextChange?()
         }
     }
