@@ -7,7 +7,7 @@ Fen is built and maintained by Zohar Babin (https://zoharbabin.com/), CSO at Kal
 ## What Fen is
 
 - A rewrite of the original MacDown (Objective-C, by Tzu-ping Chung) in pure Swift and SwiftUI, sharing a cross-platform core (`FenCore`) between the macOS and iOS apps.
-- Live Markdown preview with editor/preview scroll sync and syntax highlighting. MathJax, Mermaid diagrams, GeoJSON maps and a 3D viewer for STL files are off until you turn them on in Settings > Rendering.
+- Live Markdown preview with editor/preview scroll sync, syntax highlighting, MathJax, and Mermaid diagram rendering.
 - GitHub-Flavored Markdown via Apple's swift-cmark (tables, task lists, strikethrough, autolinks, footnotes, alerts, `==highlight==`).
 - Find and Replace (Mac) across the editor, the preview or both: smart case, accent-insensitive, whole word, regex, and a count of matches in your other notes.
 - Themes in light and dark pairs, custom preview CSS, an optional full-width preview, and per-document `fen:` front-matter overrides.
