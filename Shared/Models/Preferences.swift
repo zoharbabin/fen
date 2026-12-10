@@ -243,6 +243,16 @@ public final class Preferences {
         didSet { defaults.set(editorOnRight, forKey: "editorOnRight") }
     }
 
+    /// The layout the user last chose, as `SplitEditorView.ViewMode`'s raw value. A new window opens in it.
+    var lastViewMode: String = "Split" {
+        didSet { defaults.set(lastViewMode, forKey: "lastViewMode") }
+    }
+
+    /// The document window the user last moved or resized, encoded by `WindowFrameMemory`.
+    var lastWindowFrame: String? {
+        didSet { defaults.set(lastWindowFrame, forKey: "lastWindowFrame") }
+    }
+
     /// "Ask AI" and "Enrich" show their result and wait for a click instead of applying it (issue #6).
     var inlineAIPreviewFirst: Bool = false {
         didSet { defaults.set(inlineAIPreviewFirst, forKey: "inlineAIPreviewFirst") }
@@ -519,6 +529,8 @@ public final class Preferences {
         let maxWidth = defaults.double(forKey: "editorMaximumWidth")
         editorMaximumWidth = maxWidth > 0 ? maxWidth : 800
         editorOnRight = defaults.bool(forKey: "editorOnRight")
+        lastViewMode = defaults.string(forKey: "lastViewMode") ?? "Split"
+        lastWindowFrame = defaults.string(forKey: "lastWindowFrame")
         editorShowWordCount = defaults.bool(forKey: "editorShowWordCount")
         inlineAIPreviewFirst = defaults.bool(forKey: "inlineAIPreviewFirst")
         mcpServerEnabled = defaults.bool(forKey: "mcpServerEnabled")

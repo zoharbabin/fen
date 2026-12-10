@@ -55,7 +55,7 @@ public struct SplitEditorView: View {
 
     /// Not `private`: `SplitEditorView+LivePreviewMode.swift` reads and writes both to enforce the
     /// Live-Preview/`.editorOnly` invariant.
-    @State var viewMode: ViewMode = .split
+    @State var viewMode: ViewMode = .remembered
 
     /// Rule 1.1 (issue #128): the `viewMode` Live Preview overrode to force `.editorOnly`, restored
     /// when Live Preview turns off. `nil` when it was already `.editorOnly` (rule 1.3) or a
