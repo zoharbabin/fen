@@ -29,8 +29,10 @@ struct DocumentOutlineSidebar: View {
                     Button {
                         outline.toggleCollapse(slug: row.heading.slug)
                     } label: {
-                        Image(systemName: outline
-                            .isCollapsed(slug: row.heading.slug) ? "chevron.right" : "chevron.down")
+                        Image(
+                            systemName: outline
+                                .isCollapsed(slug: row.heading.slug) ? "chevron.right" : "chevron.down"
+                        )
                     }
                     .buttonStyle(.plain)
                 } else {

@@ -118,7 +118,7 @@ struct UpdateCheckerTests {
         #expect(request.httpBody == nil)
     }
 
-    @Test func aPageOutsideFensReleasesIsNeverOffered() async throws {
+    @Test func aPageOutsideFensReleasesIsNeverOffered() async {
         for page in [
             "https://evil.example/zoharbabin/fen/releases/tag/v9.0.0",
             "http://github.com/zoharbabin/fen/releases/tag/v9.0.0",
@@ -132,7 +132,7 @@ struct UpdateCheckerTests {
         }
     }
 
-    @Test func garbageAndErrorsGiveAReasonNotACrash() async throws {
+    @Test func garbageAndErrorsGiveAReasonNotACrash() async {
         let garbage = StubUpdateProtocol.install { _ in (200, [:], Data("<html>".utf8)) }
         await #expect(throws: UpdateChecker.CheckError.unreadable) {
             try await UpdateChecker.check(current: "0.5.1", session: garbage)
@@ -147,7 +147,7 @@ struct UpdateCheckerTests {
         }
     }
 
-    @Test func aRedirectIsNotFollowed() async throws {
+    @Test func aRedirectIsNotFollowed() async {
         let session = StubUpdateProtocol.install { request in
             request.url?.host == "api.github.com"
                 ? (302, ["Location": "https://elsewhere.example/steal"], Data())

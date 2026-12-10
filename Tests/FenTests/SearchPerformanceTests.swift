@@ -79,9 +79,11 @@ struct SearchPerformanceTests {
         let size = ids.reduce(0) { total, id in
             total +
                 ((try? FileManager.default
-                        .attributesOfItem(atPath: homeFolder.indexDirectory(id: id)
-                            .appendingPathComponent(SearchIndex.fileName)
-                            .path)[.size] as? Int) ?? 0)
+                        .attributesOfItem(
+                            atPath: homeFolder.indexDirectory(id: id)
+                                .appendingPathComponent(SearchIndex.fileName)
+                                .path
+                        )[.size] as? Int) ?? 0)
         }
         print(
             "PERF index: 3 workspaces x 2000 files (about 12000 chunks) in \(indexTime), longest main-actor gap \(maxGap)"

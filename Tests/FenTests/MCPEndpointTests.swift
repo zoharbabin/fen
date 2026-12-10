@@ -378,8 +378,10 @@ struct MCPEndpointTests {
             #expect(result.isError || result.data["status"] as? String == "waiting_for_approval")
         }
         #expect(try fixture.text("ideas.md") == before)
-        #expect(!FileManager.default.fileExists(atPath: fixture.notes.root.deletingLastPathComponent()
-                .appendingPathComponent("outside.md").path))
+        #expect(!FileManager.default.fileExists(
+            atPath: fixture.notes.root.deletingLastPathComponent()
+                .appendingPathComponent("outside.md").path
+        ))
         #expect(!FileManager.default.fileExists(atPath: "/tmp/outside.md"))
     }
 

@@ -134,8 +134,10 @@ struct ConflictRun {
             onProgress(done, batch.count)
             guard let note = changedNotes[path] else { continue }
             let known = Set(state.files[path]?.passages ?? [])
-            let fresh = Array(ConflictPassage.split(note.text).filter { !known.contains($0.shortHash) }
-                .prefix(options.maxPassagesPerNote))
+            let fresh = Array(
+                ConflictPassage.split(note.text).filter { !known.contains($0.shortHash) }
+                    .prefix(options.maxPassagesPerNote)
+            )
             guard !fresh.isEmpty else { continue }
             summary.newPassages += fresh.count
             let neighborPaths = await neighbors(of: path, fresh: fresh, workspace: workspace, paths: paths, options)

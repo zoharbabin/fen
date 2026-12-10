@@ -144,7 +144,7 @@ struct GitHubRESTTests {
         #expect(sent == ["title": "Update a.md", "head": "fen/changes-1", "base": "main", "body": "Sent from Fen."])
     }
 
-    @Test func aRefusedTokenSaysSo() async throws {
+    @Test func aRefusedTokenSaysSo() async {
         for status in [401, 403, 404] {
             let session = StubGitHubProtocol.install { _ in (status, [:], json(#"{"message": "Bad credentials"}"#)) }
             await #expect(throws: GitSync.SyncError.authFailed("octo/notes")) {
