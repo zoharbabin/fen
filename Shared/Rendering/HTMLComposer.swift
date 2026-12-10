@@ -154,7 +154,7 @@ public struct HTMLComposer: Sendable {
     /// reasoning as `listMarkerStartJS`.
     private static let listMarkerCSS = """
     ol, ul { list-style: none; padding-left: 0; margin-left: 0; }
-    ol { counter-reset: fen-ol; }
+    ol { counter-reset: fen-ol; contain: style; }
     ol > li { counter-increment: fen-ol; padding-left: 1.8em; text-indent: -1.8em; }
     ol > li::before { content: counter(fen-ol) '. '; display: inline-block; width: 1.8em; text-indent: 0; }
     ul > li { padding-left: 1.8em; text-indent: -1.8em; }
