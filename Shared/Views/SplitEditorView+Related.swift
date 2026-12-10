@@ -249,7 +249,7 @@ extension SplitEditorView {
     /// Resolves `[[names]]` in the open document, or `nil` when there are none to resolve or the
     /// file is in no workspace.
     func wikiLinkResolver() -> WikiLinkResolver? {
-        guard document.text.contains("[[") else { return nil }
+        guard document.text.containsASCII("[[") else { return nil }
         WorkspaceLibrary.shared.start()
         return WorkspaceLibrary.shared.wikiLinkResolver(for: document.fileURL)
     }

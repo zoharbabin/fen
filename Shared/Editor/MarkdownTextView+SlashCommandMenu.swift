@@ -61,7 +61,7 @@
             textView.didChangeText()
             textView.setSelectedRange(NSRange(location: match.range.location, length: 0))
             isPerformingProgrammaticTextEdit = false
-            parent.text = textView.string
+            parent.text = textView.currentText
             parent.onTextChange?()
             NotificationCenter.default.post(name: .insertMarkdownFormatting, object: action.identifier)
             // Removing the popup's hosting view here, rather than before the mutation above,

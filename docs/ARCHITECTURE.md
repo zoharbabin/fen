@@ -214,6 +214,21 @@ A new document window opens at the frame you last moved or resized, in the layou
 
 `WindowFrameMemoryTests` covers the placement rules and the preference round trip.
 
+## Large notes: never compare the whole text
+
+On a multi-megabyte note, a Swift `String ==` costs 130 to 220 ms. It normalizes both sides, and a text view's `string` is a view onto the text storage that reads one character at a time. The editor used to do it dozens of times while a note opened and several times per keystroke. Two rules keep it out of the hot paths:
+
+- **Ask the storage whether the text changed.** `CodeAttributedString.editGeneration` counts the edits that changed characters. `TextStamp` holds that count and the length, and the gutter (`gutterStamp`) and the scroll anchors (`anchorStamp`) compare stamps.
+- **Hand out one native string per edit.** `MarkdownNSTextView.currentText` copies the storage once after an edit (about 15 ms at 5 MB). Native strings compare in about 1 ms, and the same instance compares by identity. `setCurrentText` primes the cache.
+- **Don't let SwiftUI compare the text.** `MarkdownDocument.textRevision` counts writes to `text`, and `SplitEditorView` watches it with `onChange`.
+- **Search bytes, not characters.** `String.containsASCII` replaces `contains` for the `<` and `[[` checks that run on every render.
+
+The preview side has one rule: `HTMLComposer.listMarkerCSS` sets `contain: style` on `ol`. Without it, WebKit finds each list's CSS counter by walking back through its siblings, and a note with thousands of ordered lists spent minutes in layout.
+
+What is still slow: the editor lays out the whole text on the main thread when a note opens (about 10 s at 5 MB), because the scroll anchors need every line's position. Making that lazy means estimating heights and thinning the anchors.
+
+`EditorCurrentTextTests`, `TextStampTests`, `StringByteSearchTests`, `MarkdownDocumentObservationTests` and `PreviewOrderedListsVerifyTest` cover these.
+
 ## Resource bundle resolution (`Shared/CoreBundle.swift`)
 
 Always load FenCore resources through `coreBundle`, never `Bundle.module`.

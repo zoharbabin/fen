@@ -41,6 +41,10 @@ open class CodeAttributedString : NSTextStorage
     /// Internal Storage
     let stringStorage = NSTextStorage()
 
+    /// Counts the edits that changed the characters. Callers compare it instead of comparing a large
+    /// text with a copy of itself, which costs hundreds of milliseconds on a multi-megabyte note.
+    public private(set) var editGeneration = 0
+
     /// Highlightr instace used internally for highlighting. Use this for configuring the theme.
     public let highlightr: Highlightr
     
@@ -189,6 +193,7 @@ open class CodeAttributedString : NSTextStorage
     /// Called internally everytime the string is modified.
     open override func processEditing()
     {
+        if editedMask.contains(.editedCharacters) { editGeneration &+= 1 }
         super.processEditing()
         if language != nil {
             if self.editedMask.contains(.editedCharacters)
@@ -230,7 +235,10 @@ open class CodeAttributedString : NSTextStorage
                     return;
                 }
                 
-                if(tmpStrg?.string != self.stringStorage.attributedSubstring(from: range).string)
+                // `isEqual` compares the UTF-16 units. Swift's `==` normalizes both sides first, which takes
+                // seconds on a note that is megabytes long.
+                let current = self.stringStorage.attributedSubstring(from: range).string
+                if tmpStrg == nil || !(tmpStrg!.string as NSString).isEqual(to: current)
                 {
                     self.highlightDelegate?.didHighlight?(range, success: false)
                     return;

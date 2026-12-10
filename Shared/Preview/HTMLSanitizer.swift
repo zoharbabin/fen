@@ -53,7 +53,7 @@ public final class HTMLSanitizer {
     /// hidden `WKWebView` on the common case (most documents contain no raw HTML at all), which
     /// matters most on `SplitEditorView`'s live-preview path -- fewer awaited hops per keystroke.
     public static func mayContainRawHTML(_ markdown: String) -> Bool {
-        markdown.contains("<")
+        markdown.containsASCII("<")
     }
 
     /// Runs `dirtyHTML` through `sanitize-config.js`'s `fenSanitize`, stripping anything outside

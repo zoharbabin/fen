@@ -25,8 +25,14 @@ public final class MarkdownDocument: ReferenceFileDocument, @unchecked Sendable 
         }
         set {
             withMutation(keyPath: \.text) { storedText = newValue }
+            textRevision &+= 1
         }
     }
+
+    /// Counts the writes to `text`. A view that reacts to an edit watches this instead of `text`:
+    /// SwiftUI would compare the old and new text with `==`, which scans the unchanged start of a
+    /// multi-megabyte note on every keystroke.
+    private(set) var textRevision = 0
 
     /// The file URL this document was loaded from (set externally by the document group).
     public var fileURL: URL?

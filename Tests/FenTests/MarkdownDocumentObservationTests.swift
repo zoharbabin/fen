@@ -28,4 +28,17 @@ struct MarkdownDocumentObservationTests {
         document.text += "!"
         #expect(flag.fired && document.text == "start!")
     }
+
+    @Test("Every write to the text moves the revision, and an observer of the revision is notified")
+    func revisionFollowsWrites() {
+        let document = MarkdownDocument(text: "start")
+        let first = document.textRevision
+        let flag = Flag()
+        withObservationTracking { _ = document.textRevision } onChange: { flag.fired = true }
+        document.text = "start!"
+        #expect(flag.fired)
+        #expect(document.textRevision == first &+ 1)
+        document.text = "start!" // the same text again is still a write, with no compare to say otherwise
+        #expect(document.textRevision == first &+ 2)
+    }
 }
