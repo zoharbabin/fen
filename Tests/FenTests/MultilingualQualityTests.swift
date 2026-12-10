@@ -98,16 +98,20 @@ struct MultilingualQualityTests {
         if spike {
             for candidate: Float in [0, 0.05, 0.1, 0.2, 0.3, 0.35, 0.45, 0.5, 0.55, 0.6, 0.7] {
                 let result = try await evaluate(corpus, index: index, floor: candidate)
-                print("QUALITY \(tag) floor \(candidate) words MRR \(result.words.reciprocalRank / count)"
-                    + " | meaning MRR \(result.meaning.reciprocalRank / count)"
-                    + " | hybrid MRR \(result.hybrid.reciprocalRank / count) top1 \(result.hybrid.top1)"
-                    + " top3 \(result.hybrid.top3) of \(Int(count))")
+                print(
+                    "QUALITY \(tag) floor \(candidate) words MRR \(result.words.reciprocalRank / count)"
+                        + " | meaning MRR \(result.meaning.reciprocalRank / count)"
+                        + " | hybrid MRR \(result.hybrid.reciprocalRank / count) top1 \(result.hybrid.top1)"
+                        + " top3 \(result.hybrid.top3) of \(Int(count))"
+                )
             }
             let all = try await evaluate(corpus, index: index, floor: 0)
             let right = all.right.sorted(), wrong = all.wrong.sorted()
             let pick: ([Float], Double) -> Float = { $0[min($0.count - 1, Int(Double($0.count) * $1))] }
-            print("QUALITY \(tag) cosine right median \(pick(right, 0.5)) p25 \(pick(right, 0.25))"
-                + " | wrong median \(pick(wrong, 0.5)) p90 \(pick(wrong, 0.9)) max \(wrong.last ?? 0)")
+            print(
+                "QUALITY \(tag) cosine right median \(pick(right, 0.5)) p25 \(pick(right, 0.25))"
+                    + " | wrong median \(pick(wrong, 0.5)) p90 \(pick(wrong, 0.9)) max \(wrong.last ?? 0)"
+            )
         }
 
         let chosen = try await evaluate(corpus, index: index, floor: floor)

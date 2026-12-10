@@ -58,7 +58,7 @@ struct GitHubRESTGitTests {
         #expect(request.url?.query == "recursive=1")
     }
 
-    @Test func aCutShortFileListIsRefused() async throws {
+    @Test func aCutShortFileListIsRefused() async {
         let session = StubGitHubProtocol.install { _ in (200, [:], Data(#"{"truncated": true, "tree": []}"#.utf8)) }
         await #expect(throws: MirrorError.treeTooLarge) {
             _ = try await GitHubREST(session: session).files(in: "t1", of: repo, token: nil)
@@ -113,7 +113,7 @@ struct GitHubRESTGitTests {
         #expect(ref["sha"] as? String == "c2" && ref["force"] as? Bool == false)
     }
 
-    @Test func aBranchThatMovedIsReportedSoTheSyncCanPullAndRetry() async throws {
+    @Test func aBranchThatMovedIsReportedSoTheSyncCanPullAndRetry() async {
         let session = StubGitHubProtocol.install { request in
             request.httpMethod == "PATCH"
                 ? (422, [:], Data(#"{"message": "Update is not a fast forward"}"#.utf8))
@@ -125,7 +125,7 @@ struct GitHubRESTGitTests {
         }
     }
 
-    @Test func aRedirectIsNeverFollowed() async throws {
+    @Test func aRedirectIsNeverFollowed() async {
         let session = StubGitHubProtocol.install { _ in
             (302, ["Location": "https://evil.example/steal"], Data())
         }

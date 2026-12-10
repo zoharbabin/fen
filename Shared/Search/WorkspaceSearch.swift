@@ -233,8 +233,10 @@ public final class WorkspaceSearch {
         .compactMap { workspace in indexes[workspace.id].map { (workspace, $0) } }
         guard !targets.isEmpty else { return [] }
 
-        let queryVector = await taggedVector(forQuery: meaning?
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? trimmed)
+        let queryVector = await taggedVector(
+            forQuery: meaning?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? trimmed
+        )
         let perWorkspace = 50
         let candidates = await withTaskGroup(of: WorkspaceCandidates.self) { group in
             for (workspace, index) in targets {

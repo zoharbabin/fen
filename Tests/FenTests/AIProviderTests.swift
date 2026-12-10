@@ -165,7 +165,7 @@ struct OllamaProviderTests {
     }
 
     @Test("an address that is not on this Mac is refused")
-    func notLoopback() throws {
+    func notLoopback() {
         #expect(throws: AIError.notLoopback(host: "api.example.com")) {
             try OllamaProvider(
                 endpoint: AIEndpoint("https://api.example.com"), model: "m", session: AIHTTP.makeSession()

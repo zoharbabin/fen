@@ -60,8 +60,10 @@ struct WorkspaceActivityView: View {
             ) {
                 Button("Approve All") { approveAll(waiting) }
             } message: {
-                Text("Each change is applied as shown. You can undo any of them afterwards. "
-                    + "Deletes, moves, and whole-file replacements still wait for you one by one.")
+                Text(
+                    "Each change is applied as shown. You can undo any of them afterwards. "
+                        + "Deletes, moves, and whole-file replacements still wait for you one by one."
+                )
             }
             .alert("Activity", isPresented: Binding(get: { message != nil }, set: {
                 if !$0 {
@@ -109,10 +111,12 @@ struct WorkspaceActivityView: View {
                 lines.append("Left alone:\n" + failures.joined(separator: "\n"))
             }
             if batch.destructive > 0 {
-                lines.append(batch.destructive == 1
-                    ? "One change deletes, moves, or replaces a whole file, so it still waits. Approve it on its own."
-                    : "\(batch.destructive) changes delete, move, or replace a whole file, so they still wait. "
-                    + "Approve each one on its own.")
+                lines.append(
+                    batch.destructive == 1
+                        ? "One change deletes, moves, or replaces a whole file, so it still waits. Approve it on its own."
+                        : "\(batch.destructive) changes delete, move, or replace a whole file, so they still wait. "
+                        + "Approve each one on its own."
+                )
             }
             if !lines.isEmpty {
                 message = lines.joined(separator: "\n\n")

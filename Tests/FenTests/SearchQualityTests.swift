@@ -93,10 +93,12 @@ struct SearchQualityTests {
         let count = Double(QualityCorpus.queries.count)
         for floor: Float in [0, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.45] {
             let result = try await evaluate(floor: floor)
-            print("QUALITY floor \(floor) words MRR \(result.words.reciprocalRank / count) top3 \(result.words.top3)"
-                + " | meaning MRR \(result.meaning.reciprocalRank / count) top3 \(result.meaning.top3)"
-                +
-                " | hybrid MRR \(result.hybrid.reciprocalRank / count) top1 \(result.hybrid.top1) top3 \(result.hybrid.top3) of \(Int(count))")
+            print(
+                "QUALITY floor \(floor) words MRR \(result.words.reciprocalRank / count) top3 \(result.words.top3)"
+                    + " | meaning MRR \(result.meaning.reciprocalRank / count) top3 \(result.meaning.top3)"
+                    +
+                    " | hybrid MRR \(result.hybrid.reciprocalRank / count) top1 \(result.hybrid.top1) top3 \(result.hybrid.top3) of \(Int(count))"
+            )
         }
         let chosen = try await evaluate(floor: provider.similarityFloor)
         #expect(chosen.hybrid.reciprocalRank >= chosen.words.reciprocalRank)

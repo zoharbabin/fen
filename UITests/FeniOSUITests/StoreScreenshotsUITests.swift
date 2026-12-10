@@ -31,8 +31,10 @@ final class StoreScreenshotsUITests: XCTestCase {
         if (testRun?.failureCount ?? 0) > 0, let output {
             let png = XCUIScreen.main.screenshot().pngRepresentation
             try? png
-                .write(to: output
-                    .appendingPathComponent("debug-\(prefix)-\(name.split(separator: " ").last!.dropLast()).png"))
+                .write(
+                    to: output
+                        .appendingPathComponent("debug-\(prefix)-\(name.split(separator: " ").last!.dropLast()).png")
+                )
         }
     }
 

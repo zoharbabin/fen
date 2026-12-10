@@ -80,9 +80,11 @@ public struct SchemaDiff: Sendable, Equatable {
         for newField in new.fields {
             guard let oldField = old.field(named: newField.name) else {
                 // A new required field breaks every existing document of the type.
-                changes.append(newField.required
-                    ? .requirementAdded(type: new.name, field: newField.name)
-                    : .fieldAdded(type: new.name, field: newField.name))
+                changes.append(
+                    newField.required
+                        ? .requirementAdded(type: new.name, field: newField.name)
+                        : .fieldAdded(type: new.name, field: newField.name)
+                )
                 continue
             }
             changes += fieldChanges(from: oldField, to: newField, in: new.name)
