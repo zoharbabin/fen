@@ -100,8 +100,10 @@ struct ClassificationRun {
             schema: schema,
             documents: documents,
             runID: UUID(),
-            waiting: Set(gate.pending(for: workspaceID)
-                .map { $0.change.operation + "\u{0}" + $0.change.edit.primaryPath })
+            waiting: Set(
+                gate.pending(for: workspaceID)
+                    .map { $0.change.operation + "\u{0}" + $0.change.edit.primaryPath }
+            )
         )
         try await classify(context, options, &summary, onProgress: onProgress)
         try Task.checkCancellation()

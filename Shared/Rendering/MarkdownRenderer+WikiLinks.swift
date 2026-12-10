@@ -62,8 +62,10 @@ extension MarkdownRenderer {
         path.split(separator: "/", omittingEmptySubsequences: false)
             .map {
                 $0
-                    .addingPercentEncoding(withAllowedCharacters: .urlPathAllowed
-                        .subtracting(CharacterSet(charactersIn: "/?#&"))) ?? String($0)
+                    .addingPercentEncoding(
+                        withAllowedCharacters: .urlPathAllowed
+                            .subtracting(CharacterSet(charactersIn: "/?#&"))
+                    ) ?? String($0)
             }
             .joined(separator: "/")
     }

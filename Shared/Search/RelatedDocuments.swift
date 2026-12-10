@@ -98,8 +98,10 @@ extension WorkspaceSearch {
         limit: Int = 5
     ) async -> [RelatedSuggestion] {
         let keywords = RelatedQuery.keywords(from: text)
-        let meaning = String(text.trimmingCharacters(in: .whitespacesAndNewlines)
-            .prefix(RelatedQuery.maxMeaningCharacters))
+        let meaning = String(
+            text.trimmingCharacters(in: .whitespacesAndNewlines)
+                .prefix(RelatedQuery.maxMeaningCharacters)
+        )
         guard !keywords.isEmpty, indexes[workspace.id] != nil else { return [] }
         let results = await search(
             keywords,

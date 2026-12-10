@@ -126,9 +126,11 @@ struct LlamaQualityTests {
                     count += 1
                 }
             }
-            print("QUALITY \(model.id) floor \(floor): own-language MRR \(own.reciprocalRank / count) top3 \(own.top3)"
-                + " | any-language MRR \(any.reciprocalRank / count) top3 \(any.top3)"
-                + " | cross-language recall@6 \(crossRecall / count) of \(Int(count)) queries")
+            print(
+                "QUALITY \(model.id) floor \(floor): own-language MRR \(own.reciprocalRank / count) top3 \(own.top3)"
+                    + " | any-language MRR \(any.reciprocalRank / count) top3 \(any.top3)"
+                    + " | cross-language recall@6 \(crossRecall / count) of \(Int(count)) queries"
+            )
         }
 
         if spike {

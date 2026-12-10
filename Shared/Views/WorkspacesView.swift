@@ -55,9 +55,11 @@ public struct WorkspacesView: View {
                 ContentUnavailableView {
                     Label("No workspace selected", systemImage: "folder")
                 } description: {
-                    Text(library.workspaces.isEmpty
-                        ? "Add a folder to browse its Markdown files without opening each one."
-                        : "Choose a workspace on the left.")
+                    Text(
+                        library.workspaces.isEmpty
+                            ? "Add a folder to browse its Markdown files without opening each one."
+                            : "Choose a workspace on the left."
+                    )
                 } actions: {
                     if library.workspaces.isEmpty {
                         addButton
@@ -510,11 +512,13 @@ private struct WorkspaceDetailView: View {
             Button("Try Again") { library.resumeIndexing(id: workspace.id) }
         case .idle:
             if status.documents > 0 {
-                Text(status
-                    .isSemantic ? "\(status.documents) files searchable" :
-                    "\(status.documents) files searchable by words")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(
+                    status
+                        .isSemantic ? "\(status.documents) files searchable" :
+                        "\(status.documents) files searchable by words"
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
         }
     }

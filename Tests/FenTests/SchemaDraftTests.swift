@@ -48,7 +48,7 @@ struct SchemaDraftTests {
     }
 
     @Test("problems explain what blocks a save, and the schema validator agrees")
-    func problems() throws {
+    func problems() {
         var draft = SchemaDraft(base)
         draft.types[0].name = "bad name"
         draft.types[1].name = draft.types[2].name

@@ -119,11 +119,13 @@
                     ForEach(model.conflicts, id: \.self) { path in
                         VStack(alignment: .leading, spacing: 8) {
                             Text(path).font(.headline).lineLimit(1).truncationMode(.middle)
-                            Text(model.state?.conflicts[path]?.isEmpty == true
-                                ? "You changed this note and GitHub deleted it."
-                                : "You and GitHub both changed this note.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                            Text(
+                                model.state?.conflicts[path]?.isEmpty == true
+                                    ? "You changed this note and GitHub deleted it."
+                                    : "You and GitHub both changed this note."
+                            )
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                             HStack {
                                 Button("Keep Mine") { Task { await model.resolve(path, keepMine: true) } }
                                 Button("Use GitHub's", role: .destructive) {
