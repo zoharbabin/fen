@@ -95,7 +95,13 @@ struct GeneralSettingsTab: View {
             } header: {
                 Text("Focus Mode")
             } footer: {
-                Text("Dimming applies to the editor and the preview. Centering the active line applies to the editor.")
+                if prefs.editorFocusModeEnabled {
+                    Text(
+                        "Dimming applies to the editor and the preview. Centering the line applies to the editor."
+                    )
+                } else {
+                    Text("Dims all but the paragraph you're in, in the editor and in the preview.")
+                }
             }
 
             Section("Files") {
