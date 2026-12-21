@@ -217,7 +217,7 @@
       controls.className = "fen-mermaid-controls";
       controls.innerHTML =
         '<button type="button" class="fen-mermaid-zoom-out" title="Zoom out" aria-label="Zoom out">−</button>' +
-        '<button type="button" class="fen-mermaid-zoom-reset" title="Reset zoom" aria-label="Reset zoom">⛶</button>' +
+        '<button type="button" class="fen-mermaid-zoom-reset" title="Fit to width" aria-label="Fit to width">⛶</button>' +
         '<button type="button" class="fen-mermaid-zoom-in" title="Zoom in" aria-label="Zoom in">+</button>';
 
       viewport.appendChild(pan);
