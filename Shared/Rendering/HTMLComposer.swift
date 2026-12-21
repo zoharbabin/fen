@@ -46,7 +46,9 @@ public struct HTMLComposer: Sendable {
 
         scriptTags += mathJaxTags(preferences: preferences)
 
-        let mermaid = mermaidTags(preferences: preferences, effectiveStyleName: effectiveStyleName)
+        let mermaid = mermaidTags(
+            preferences: preferences, effectiveStyleName: effectiveStyleName, fitToWidth: true
+        )
         styleTags += mermaid.styles
         scriptTags += mermaid.scripts
 
@@ -290,14 +292,19 @@ public struct HTMLComposer: Sendable {
         return scripts
     }
 
+    /// `fitToWidth` makes `mermaid-zoom.js` scale each diagram to the preview's width. Only the live
+    /// preview wants that. Export, print and editor snapshots keep a diagram at its natural size.
     private func mermaidTags(
         preferences: Preferences,
-        effectiveStyleName: String
+        effectiveStyleName: String,
+        fitToWidth: Bool = false
     ) -> (styles: [String], scripts: [String]) {
         guard preferences.htmlMermaid else { return ([], []) }
 
         let mermaidTheme = effectiveStyleName.contains("Dark") ? "dark" : "default"
-        let themeScript = inlineScript("window.__fenMermaidTheme = \"\(mermaidTheme)\";")
+        let themeScript = inlineScript(
+            "window.__fenMermaidTheme = \"\(mermaidTheme)\"; window.__fenMermaidFit = \(fitToWidth);"
+        )
 
         let styles = [loadExtensionFile(named: "mermaid-zoom", ext: "css")]
             .compactMap(\.self)
