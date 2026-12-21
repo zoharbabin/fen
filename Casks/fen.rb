@@ -1,6 +1,6 @@
 cask "fen" do
-  version "0.9.4"
-  sha256 "1195748cd966933ccbc75176b2e3656f2aba7c74562897e7f9687c98cd51e372"
+  version "0.9.5"
+  sha256 "90b0e73f5558bb601bd43708fae3603e968bcb98722f800e7a6a5bc405cf9dec"
 
   url "https://github.com/zoharbabin/fen/releases/download/v#{version}/Fen.app.zip"
   name "Fen"
