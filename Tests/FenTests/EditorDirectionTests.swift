@@ -423,7 +423,8 @@
                 _ = editor!.usedRect(line: 2)
             }
             #expect(load < .seconds(6), "load and layout took \(load)")
-            #expect(typing < .seconds(0.5), "one keystroke took \(typing)")
+            // Loose on purpose: a CI machine is about four times slower, and the quadratic path takes far longer.
+            #expect(typing < .seconds(3), "one keystroke took \(typing)")
         }
 
         /// A long right-to-left note switches to lazy layout. Asking it for glyphs while the highlighter is still
