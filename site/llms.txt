@@ -10,6 +10,7 @@ Fen is built and maintained by Zohar Babin (https://zoharbabin.com/), CSO at Kal
 - Live Markdown preview with editor/preview scroll sync, syntax highlighting, MathJax, and Mermaid diagram rendering.
 - GitHub-Flavored Markdown via Apple's swift-cmark (tables, task lists, strikethrough, autolinks, footnotes, alerts, `==highlight==`).
 - Find and Replace (Mac) across the editor, the preview or both: smart case, accent-insensitive, whole word, regex, and a count of matches in your other notes.
+- Right-to-left and mixed-language notes (Mac): Hebrew, Arabic, Persian and Urdu lay out on the right in the editor, preview, and HTML and PDF export. Direction is chosen block by block, by most of a block's words rather than its first letter, so a Hebrew sentence that starts with an English name still reads right to left. Code stays left to right. You can override it in Settings, in front matter (`fen: {direction: rtl}`), or with `&rlm;`/`&lrm;`.
 - Themes in light and dark pairs, custom preview CSS, an optional full-width preview, and per-document `fen:` front-matter overrides.
 - Export to HTML and PDF, print, and the `fen-export` command-line tool for batches.
 - New windows open at the size, position and layout (Split, Editor or Preview) you last used. On iOS only the layout is remembered.
