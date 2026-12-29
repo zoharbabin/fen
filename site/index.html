@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fen: your notes, and an AI that answers from them</title>
-  <meta name="description" content="A native Markdown editor for Mac, iPhone and iPad. Ask your notes and get answers with sources. Search by meaning on your device. Plain .md files. Free and open source.">
+  <meta name="description" content="A native Markdown editor for Mac, iPhone and iPad. Ask your notes and get answers with sources. Search by meaning on your device. Right-to-left and mixed-language notes on Mac. Plain .md files. Free and open source.">
   <link rel="canonical" href="https://fen.md/">
   <link rel="icon" href="img/favicon-32.png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Fen: your notes, and an AI that answers from them">
-  <meta property="og:description" content="Ask your notes and get answers with sources. Search by meaning on your device. Every AI edit goes through one gate you can undo. Plain .md files, free and open source.">
+  <meta property="og:description" content="Ask your notes and get answers with sources. Search by meaning on your device. Every AI edit goes through one gate you can undo. Right-to-left and mixed-language notes on Mac. Plain .md files, free and open source.">
   <meta property="og:url" content="https://fen.md/">
   <meta property="og:image" content="https://fen.md/img/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Fen: your notes, and an AI that answers from them">
-  <meta name="twitter:description" content="Ask your notes and get answers with sources. Search by meaning on your device. Every AI edit goes through one gate you can undo. Plain .md files, free and open source.">
+  <meta name="twitter:description" content="Ask your notes and get answers with sources. Search by meaning on your device. Every AI edit goes through one gate you can undo. Right-to-left and mixed-language notes on Mac. Plain .md files, free and open source.">
   <meta name="twitter:image" content="https://fen.md/img/og-image.png">
   <script type="application/ld+json">
   {
@@ -25,7 +25,7 @@
     "url": "https://fen.md/",
     "applicationCategory": "Productivity",
     "operatingSystem": "macOS 15 or later, iOS 18 or later",
-    "description": "A native Markdown editor for Mac, iPhone and iPad. Ask your notes and get answers with sources, search by meaning on your device, and keep every AI change behind one gate you can undo.",
+    "description": "A native Markdown editor for Mac, iPhone and iPad. Ask your notes and get answers with sources, search by meaning on your device, keep every AI change behind one gate you can undo, and write right-to-left and mixed-language notes on Mac.",
     "author": { "@type": "Person", "name": "Zohar Babin", "url": "https://zoharbabin.com/" },
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
     "softwareVersion": "__FEN_LATEST_VERSION__",
@@ -239,6 +239,7 @@
     .gallery img { display: block; width: 100%; height: auto; }
     .gallery figcaption { padding: .8rem 1.1rem; font-size: .84rem; color: var(--text-sub); line-height: 1.5; }
     .gallery figcaption b { color: var(--text); }
+    .gallery.single { grid-template-columns: minmax(0, 1fr); margin-bottom: 1.25rem; }
     @media (max-width: 640px) { .gallery { grid-template-columns: minmax(0, 1fr); } }
 
     /* ═══════════════════════════════
@@ -356,7 +357,7 @@
 
   <div class="hero">
     <h1>Your notes, and an AI that answers from them.</h1>
-    <p class="lede">Fen is a native Markdown editor for Mac, iPhone and iPad that turns your folders into a knowledge base. Ask a question and get an answer with numbered sources. Search by meaning, on your device. Add the AI you trust, and every AI edit goes through one gate you can undo. Your notes stay plain <code>.md</code> files. Free and open source.</p>
+    <p class="lede">Fen is a native Markdown editor for Mac, iPhone and iPad that turns your folders into a knowledge base. Ask a question and get an answer with numbered sources. Search by meaning, on your device. Add the AI you trust, and every AI edit goes through one gate you can undo. Your notes stay plain <code>.md</code> files. On Mac, Hebrew, Arabic, Persian and Urdu <a href="#rtl">lay out right to left</a>, even next to English. Free and open source.</p>
     <div class="cta-row">
       <a class="btn btn-primary" href="https://github.com/zoharbabin/fen/releases/latest" target="_blank" rel="noopener">Download for macOS</a>
       <a class="btn btn-secondary" href="#install">Other ways to install</a>
@@ -373,10 +374,35 @@
       <span class="proof-pill">No telemetry</span>
       <span class="proof-pill">Your files, not a vault</span>
       <span class="proof-pill">Native Swift, not Electron</span>
+      <span class="proof-pill">Right-to-left and mixed text</span>
     </div>
 
     <div class="hero-shot">
       <img src="img/shot-ask.jpg" width="1800" height="1125" alt="Fen's Ask view. The question &quot;Why did we choose a yearly price?&quot; is answered in one line with a numbered source, Interview notes.md, and its line numbers" loading="eager">
+    </div>
+  </div>
+
+  <!-- ─── Right-to-left ─── -->
+  <h2 id="rtl">Right-to-left and mixed languages, block by block</h2>
+  <p class="section-lede">Write Hebrew, Arabic, Persian or Urdu next to English in the same note. On Mac, each block takes its own side in the editor, the preview, and HTML and PDF export. Your file stays plain Markdown.</p>
+  <div class="gallery single">
+    <figure>
+      <img src="img/shot-rtl.jpg" width="1800" height="1200" alt="A Hebrew and English note in Fen. The editor on the left and the preview on the right both lay Hebrew headings, a task list, a table and a quote from right to left, while an English paragraph and a code block stay left to right" loading="lazy">
+      <figcaption>One note, two directions. The English paragraph and the code stay on the left.</figcaption>
+    </figure>
+  </div>
+  <div class="bento">
+    <div class="bento-card lead">
+      <h3>Judged by the words, not the first letter</h3>
+      <p>A block reads right to left when more than 40% of its words do. A Hebrew sentence that starts with an English product name still lands on the right.</p>
+    </div>
+    <div class="bento-card lead">
+      <h3>Lists, tables and code keep their shape</h3>
+      <p>A list or table takes one side, and each item and cell keeps its own word order. Code stays left to right.</p>
+    </div>
+    <div class="bento-card lead">
+      <h3>You have the last word</h3>
+      <p>Set the direction in Settings, per file with <code>fen: {direction: rtl}</code> in front matter, or per block with <code>&amp;rlm;</code> or <code>&amp;lrm;</code>.</p>
     </div>
   </div>
 
@@ -423,7 +449,7 @@
     <div class="bento-card">
       <span class="ico">👀</span>
       <h3>Live preview, scroll-synced</h3>
-      <p>GitHub-Flavored Markdown, syntax highlighting, MathJax and Mermaid render as you type. An optional Live Preview mode (Experimental) styles the source in place.</p>
+      <p>GitHub-Flavored Markdown, syntax highlighting, MathJax and Mermaid render as you type. Diagrams fit the window and zoom. An optional Live Preview mode (Experimental) styles the source in place.</p>
     </div>
     <div class="bento-card">
       <span class="ico">🔍</span>
@@ -509,6 +535,7 @@
       <tbody>
         <tr><th scope="row">Notes are plain <code>.md</code> files in your folders</th><td class="us">Yes</td><td>Yes</td><td>No, a cloud workspace</td><td>No, a database</td><td>Yes, plus an Authorship block in the file</td></tr>
         <tr><th scope="row">Apps for Mac, iPhone and iPad</th><td class="us">Yes, native Swift</td><td>Yes, Electron on desktop</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+        <tr><th scope="row">Right-to-left and mixed text</th><td class="us">Yes (Mac), per block, by most of its words</td><td>Yes, detected per line in the editor</td><td>Yes, per block, except simple tables</td><td>Yes</td><td>Not found</td></tr>
         <tr><th scope="row">Search by meaning, on your device</th><td class="us">Yes</td><td>Plugins only</td><td>Yes, in the cloud</td><td>Not found</td><td>No, words only</td></tr>
         <tr><th scope="row">Answers cite their sources</th><td class="us">Yes, with line numbers</td><td>Not in the core app</td><td>Yes</td><td>No built-in AI</td><td>No built-in AI</td></tr>
         <tr><th scope="row">Choose your own AI</th><td class="us">Yes: on-device, Ollama or any compatible endpoint</td><td>Through plugins</td><td>No, Notion picks the model</td><td>Bring your own assistant over MCP</td><td>No AI features</td></tr>
@@ -523,7 +550,7 @@
       </tbody>
     </table>
   </div>
-  <p class="compare-note">Checked against each tool's official pages on 15 October 2026. Tools change, so check theirs before you decide. Found a mistake? <a href="https://github.com/zoharbabin/fen/issues/new?template=bug_report.md">Tell us</a> and we'll fix it.</p>
+  <p class="compare-note">Checked against each tool's official pages on 15 October 2026, and the right-to-left row on 28 December 2026. Tools change, so check theirs before you decide. Found a mistake? <a href="https://github.com/zoharbabin/fen/issues/new?template=bug_report.md">Tell us</a> and we'll fix it.</p>
 
   <!-- ─── Install ─── -->
   <h2 id="install">Install</h2>

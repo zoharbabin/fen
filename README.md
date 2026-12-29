@@ -34,6 +34,7 @@
 - **AI on your terms.** You choose the provider: Apple's on-device model, a Gemma 4 model you download, Ollama, or an OpenAI-compatible service. With none added, Fen makes no AI request.
 - **One gate for every AI edit.** Ask AI, Enrich and agents all change a note through the same gate. You start it, you see the change, and Undo reverts it.
 - **Agents on a leash.** The opt-in MCP server (Mac) lets any MCP client read your workspaces and write through that same gate, on their own git branch. Your checkout stays put.
+- **Right-to-left and mixed languages (Mac).** Hebrew, Arabic, Persian and Urdu sit next to English in one note, and each block takes its own side, in the editor too. Fen goes by most of a block's words, not its first letter. [See it](#write-and-preview).
 - **Plain files, native, free.** Your notes are `.md` files in your own folders, with no vault or proprietary format. Fen is Swift and SwiftUI, not Electron. It's MIT licensed, with no account and no telemetry.
 
 <table>
@@ -88,10 +89,12 @@ brew install --cask fen
 - **Remembers your window.** New windows open at the size, position and layout (Split, Editor or Preview) you last used. A frame that would land off screen moves onto a connected screen. On iPhone and iPad, Fen remembers the layout only. See [how it works](docs/ARCHITECTURE.md#window-size-position-and-layout-two-remembered-values).
 - **Large notes.** Markdown renders off the main thread, a window resize holds the preview's layout until you stop, and typing never compares the whole text. See [how it works](docs/ARCHITECTURE.md#large-notes-never-compare-the-whole-text).
 - **Vim keys (Mac, off by default).** Normal and Insert mode with basic motions. Nothing else from Vim is included.
-- **Right-to-left text.** Hebrew, Arabic, Persian and Urdu blocks, lists and tables lay out on the right in the editor, the preview and exports, block by block, next to left-to-right ones. See [how it works](docs/ARCHITECTURE.md#right-to-left-text-dir-in-the-preview-a-writing-direction-per-paragraph-in-the-editor).
+- **Right-to-left and mixed text.** Hebrew, Arabic, Persian and Urdu blocks lay out on the right, next to left-to-right ones. A block is right-to-left when more than 40% of its words are. Lists and tables take one side, each item and cell keeps its own word order, and code stays left to right. Override it in **Settings > Rendering > Text direction**, with `fen: {direction: rtl}` in front matter, or with `&rlm;` / `&lrm;` at the start of a block. Checked on Mac in the editor, the preview, and HTML and PDF export. See [how it works](docs/ARCHITECTURE.md#right-to-left-text-dir-in-the-preview-a-writing-direction-per-paragraph-in-the-editor).
 - **Images.** Paste or drop an image and Fen saves it in a `<document>.assets` folder next to the file and links it.
 - **Themes.** Light and dark pairs that follow the system, custom preview CSS, a full-width preview toggle, and per-document `fen:` front-matter overrides for theme, table of contents and text direction.
 - **Safe HTML.** Inline HTML goes through a vendored [DOMPurify](https://github.com/cure53/DOMPurify) first, so a document can't run scripts.
+
+<p align="center"><img src="site/img/shot-rtl.jpg" alt="A Hebrew and English note, right to left in both the editor and the preview" width="640"></p>
 
 ### Sync, files and sharing
 
