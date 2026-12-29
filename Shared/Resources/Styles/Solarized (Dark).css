@@ -36,7 +36,7 @@ strong {
 }
 ol,
 ul {
-  margin-left: 2em;
+  margin-inline-start: 2em;
   margin-bottom: 20px;
 }
 ul ul,
@@ -115,7 +115,7 @@ pre {
   padding: 15px;
 }
 blockquote {
-  border-left: 4px solid;
+  border-inline-start: 4px solid;
   padding: 0 15px;
 }
 blockquote > :first-child {

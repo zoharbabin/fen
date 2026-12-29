@@ -28,6 +28,8 @@ function fenSanitize(dirtyHTML) {
     ALLOWED_ATTR: [
       'id', 'class', 'href', 'src', 'alt', 'title', 'start',
       'align', 'style', 'colspan', 'rowspan',
+      // Text direction (issue #285): Fen's own right-to-left markup, and yours in raw HTML.
+      'dir',
       'data-sourcepos', 'data-footnotes', 'data-footnote-ref', 'data-footnote-backref',
       'data-footnote-backref-idx', 'aria-label',
       'type', 'checked', 'disabled', 'name',

@@ -45,7 +45,7 @@
         /// `drawHashMarksAndLabels` itself would recurse.
         func updateThickness() {
             guard let textView else { return }
-            let font = textView.font ?? .systemFont(ofSize: 13)
+            let font = textView.editorFont ?? .systemFont(ofSize: 13)
             let numberFont = NSFont.monospacedDigitSystemFont(ofSize: font.pointSize * 0.85, weight: .regular)
             let lineCount = lineStartOffsetsProvider?().count ?? 0
             let digits = max(1, String(lineCount).count)
@@ -73,7 +73,7 @@
                 lineStartOffsets: lineStartOffsets
             )
 
-            let font = textView.font ?? .systemFont(ofSize: 13)
+            let font = textView.editorFont ?? .systemFont(ofSize: 13)
             let numberFont = NSFont.monospacedDigitSystemFont(ofSize: font.pointSize * 0.85, weight: .regular)
             let textColor = NSColor.secondaryLabelColor
             let attributes: [NSAttributedString.Key: Any] = [.font: numberFont, .foregroundColor: textColor]

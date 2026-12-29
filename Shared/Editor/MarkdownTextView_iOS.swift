@@ -46,6 +46,10 @@
         var insertion: EditorInsertion?
         /// Mirrors the macOS `MarkdownTextView.caret` doc comment (issue #6).
         var caret: EditorCaret?
+        /// Which way paragraphs go (issue #285). The document's front matter wins over it.
+        var textDirection: TextDirectionMode = .auto
+        /// Whether to read that override, as the preview's "Detect front matter" setting does.
+        var readsFrontMatter = true
 
         func makeCoordinator() -> Coordinator {
             Coordinator(self)
@@ -60,6 +64,9 @@
             // so focus-mode dim attributes can be reapplied after (never before) that pass --
             // mirrors the macOS Coordinator's wiring for issue #19 rule 4.3.
             textStorage.highlightDelegate = context.coordinator
+            context.coordinator.directionStyler = EditorDirectionStyler(
+                storage: textStorage, mode: textDirection, readsFrontMatter: readsFrontMatter
+            )
 
             let layoutManager = DecorationLayoutManager()
             textStorage.addLayoutManager(layoutManager)
@@ -125,6 +132,9 @@
         func updateUIView(_ textView: UITextView, context: Context) {
             guard let textStorage = textView.textStorage as? CodeAttributedString else { return }
 
+            context.coordinator.directionStyler?.mode = textDirection
+            context.coordinator.directionStyler?.readsFrontMatter = readsFrontMatter
+
             var needsFullRehighlight = false
 
             if context.coordinator.themeName != highlightThemeName {
@@ -146,7 +156,9 @@
                 textView.selectedRange = selectedRange
             }
 
-            if textView.font != font {
+            // Not `textView.font`: that is the first character's font, a fallback when the note starts in Hebrew.
+            if context.coordinator.appliedFont != font {
+                context.coordinator.appliedFont = font
                 textView.font = font
                 needsFullRehighlight = true
             }
@@ -300,6 +312,7 @@
             var parent: MarkdownTextView
             weak var textView: UITextView?
             var themeName: String
+            var appliedFont: PlatformFont
             /// The document's on-disk location (issue #18); see `MarkdownTextView.documentURL`'s
             /// doc comment. Kept on the Coordinator (not read from `parent` at paste time) since
             /// `textPasteConfigurationSupporting(_:transform:)`'s completion can fire
@@ -349,6 +362,7 @@
             /// extension needs access from another file in the module.
             var livePreviewStyledText: String?
             var livePreviewBlockCache = LivePreviewBlockContext.Cache()
+            var directionStyler: EditorDirectionStyler?
             var livePreviewCaretParagraphRange: NSRange?
             var livePreviewImageCache: [String: PlatformImage] = [:]
             var livePreviewCheckboxOverlays: [Int: UIButton] = [:]
@@ -357,6 +371,7 @@
             init(_ parent: MarkdownTextView) {
                 self.parent = parent
                 themeName = parent.highlightThemeName
+                appliedFont = parent.font
                 super.init()
                 slashMenuState.commit = { [weak self] action in
                     self?.commitSlashCommandMenuEntry(action)

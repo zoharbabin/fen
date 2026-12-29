@@ -430,7 +430,8 @@
                 guard let button = livePreviewCheckboxOverlays[key] else { return }
                 let side = max(rect.height, 16)
                 button.frame = CGRect(
-                    x: rect.minX, y: rect.minY - (side - rect.height) / 2, width: side, height: side
+                    x: startX(of: rect, width: side, at: key, in: textView), y: rect.minY - (side - rect.height) / 2,
+                    width: side, height: side
                 )
             case .image:
                 guard let imageView = livePreviewImageOverlays[key], let image = imageView.image else { return }
@@ -439,10 +440,21 @@
                 let aspectRatio = image.size.width > 0 ? image.size.height / image.size.width : 1
                 let width = min(maxWidth, max(image.size.width, 1))
                 let height = min(width * aspectRatio, maxHeight)
-                imageView.frame = CGRect(x: rect.minX, y: rect.minY, width: width, height: height)
+                imageView.frame = CGRect(
+                    x: startX(of: rect, width: width, at: key, in: textView), y: rect.minY,
+                    width: width, height: height
+                )
             default:
                 break
             }
+        }
+
+        /// Where a control `width` wide starts so that it sits where its hidden source starts: at the left of
+        /// `rect`, or at its right in a right-to-left paragraph (issue #285).
+        @MainActor private func startX(
+            of rect: CGRect, width: CGFloat, at location: Int, in textView: MarkdownNSTextView
+        ) -> CGFloat {
+            textView.textStorage?.isRightToLeft(at: location) == true ? rect.maxX - width : rect.minX
         }
 
         // MARK: - Overlay bookkeeping

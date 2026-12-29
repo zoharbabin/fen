@@ -42,7 +42,7 @@ Typing renders after a 300 ms pause, and scroll sync runs on source-line fractio
 
 **Window resize on a large note.** WebKit sends the page's `resize` event after it has laid the page out, so page JS can't skip the reflow. A reflow costs about 100 ms at 60k nodes. `LiveResizeObserver` (macOS) watches `NSView.frameDidChangeNotification` on the web view and calls `window.__fenLiveResize.hold()` (`live-resize.js`). `hold()` pins `<html>` to its last settled width until the size stops changing for 120 ms, then releases it. Small notes are never held (`MIN_ELEMENTS`).
 
-The editor pane has the same problem. `MarkdownTextView.Coordinator.scrollViewDidScroll` reads `contentHeightExcludingScrollPastEnd`, which lays out the whole text, and rebuilds the editor's anchor table. On a note of 60,000 UTF-16 units or more, `deferLargeNoteReflow` (`MarkdownTextView+ReflowDeferral.swift`) skips both while the size changes. `flushDeferredReflow` runs them once after the settle window (400 ms) and re-homes the scroll fraction.
+The editor pane has the same problem. `MarkdownTextView.Coordinator.scrollViewDidScroll` reads `contentHeightExcludingScrollPastEnd`, which lays out the whole text, and rebuilds the editor's anchor table. On a note of 60,000 UTF-16 units or more, or a right-to-left note of 5,000 or more, `deferLargeNoteReflow` (`MarkdownTextView+ReflowDeferral.swift`) skips both while the size changes. `flushDeferredReflow` runs them once after the settle window (400 ms) and re-homes the scroll fraction.
 
 **Scroll feedback loop.** Setting `document.documentElement.scrollTop` from `PreviewWebView` fires a DOM `scroll` event. WebKit dispatches it after `evaluateJavaScript`'s completion handler has already run. Without a guard, that event reads as a user scroll and feeds a slightly wrong fraction back into `ScrollSync`. The error grows the deeper you scroll.
 
@@ -317,13 +317,55 @@ On macOS, `MarkdownNSTextView.preferredPasteboardType` overrides AppKit's pasteb
 
 **Stretch to full width** (`Preferences.htmlFullWidth`, Settings > Rendering > Layout). Five themes (GitHub, GitHub2, Clearness and their dark variants) cap `body` at 854px in a `@media screen and (min-width: 914px)` rule. `HTMLComposer.compose` sets `data-fen-full-width` on `<html>` when the preference is on, and each of those rules is `:where(html:not([data-fen-full-width])) body`, so the theme's own narrow-window margins and padding apply at every width. `:where` keeps the rule at `body` specificity, so custom CSS can still override the width. The Solarized themes have no cap, so the toggle changes nothing there. It is preview only: `composeForExport` and `composeForPrint` never set the attribute. A new theme with a width cap must gate it the same way. `PreviewFullWidthVerifyTest` checks every bundled theme.
 
-**Per-document overrides** (`DocumentPreviewOverrides` in `Shared/Models/DocumentPreviewOverrides.swift`, issue #27). A `fen:` key in a document's YAML front matter overrides the preview theme and table of contents for that document, for example `fen: { theme: GitHub2 Dark, toc: true }`.
+**Per-document overrides** (`DocumentPreviewOverrides` in `Shared/Models/DocumentPreviewOverrides.swift`, issue #27). A `fen:` key in a document's YAML front matter overrides the preview theme table of contents and [text direction](#right-to-left-text-dir-attributes-added-to-the-rendered-html) for that document, for example `fen: { theme: GitHub2 Dark, toc: true, direction: rtl }`.
 
 - It is parsed on every render. It is never saved and never written to `Preferences`.
 - The braces are YAML flow style, parsed by Yams like the rest of the front matter. The indented block style parses the same way.
-- Parsing degrades per field. An unknown theme name or a `toc` value of the wrong type is ignored.
+- Parsing degrades per field. An unknown theme name, or a `toc` or `direction` value Fen doesn't know, is ignored.
 - It applies only when `Preferences.htmlDetectFrontMatter` is on. Otherwise the front matter renders as literal text, and a `fen:` key in it must not drive rendering.
 - `theme` is an exact bundled file name (`GitHub2 Dark`), not a family. `HTMLComposer.resolveEffectiveStyleName` converts it with `familyName(forFileName:)` and then applies the Appearance polarity, like every other theme (issue #98).
+
+## Right-to-left text: `dir` in the preview, a writing direction per paragraph in the editor
+
+`HTMLDirection.annotate` (`Shared/Rendering/HTMLDirection.swift`, issue #285) runs at the end of `MarkdownRenderer.render`, so the preview, export, PDF, print, Quick Look and clipboard output all carry the same direction. The editor follows the same rule on the source ([below](#the-editor-pane)).
+
+**The rule** (`DirectionTally` in `TextDirection.swift`). Each word counts by its first letter, and a block is right-to-left when more than 40% of its words are. Code, math, link addresses and Fen's own alert titles aren't counted. A block with no counted words follows the whole document. The browser's `dir="auto"` isn't used: it goes by the first letter, which gets a Hebrew sentence wrong when it starts with a product name.
+
+| Element | Box (side, column order) | Text order |
+|---|---|---|
+| Paragraph, quote, list, table | Its own words | Same as the box |
+| List item, table cell, nested list | Its container | Its own words, through a `<span dir>` |
+| Heading | The document | Its own words |
+| `pre`, `code` | Left-to-right | Left-to-right |
+
+**Overrides**, strongest first: an `&rlm;` or `&lrm;` before a block's first word, then `fen: {direction: rtl}` in front matter, then `Preferences.textDirection`.
+
+- **Markup, not CSS or JavaScript**, so direction survives export and paste. An attribute is written only where a block differs from its container, and `<html>` and `<body>` stay left-to-right. Line numbers, scrollbars and scroll sync don't move, and a document with no right-to-left text is byte for byte what cmark produced.
+- **Styles use start and end.** Bundled themes and Fen's own rules use logical properties (`padding-inline-start`, `border-inline-start`). Do the same in a new theme.
+- **`dir` is on the sanitizer's allowlist.** Without it, any document with raw HTML loses its direction.
+- **Cost.** `TextDirection.mayContainRightToLeft` scans UTF-8 lead bytes and returns early for a left-to-right document. Otherwise `DirectionScanner` makes one pass. It must stay linear on unbalanced raw HTML, which `TextDirectionTests` checks.
+
+### The editor pane
+
+`EditorDirectionStyler` sets attributes on the text storage. It never changes the text.
+
+| Source | Attribute |
+|---|---|
+| Every line | `baseWritingDirection` on the paragraph style: the box in the table above |
+| Heading, list item, table cell that reads the other way | `writingDirection` embedding, the editor's `<span dir>` |
+| Table pipes | `writingDirection` override with the table's direction. Without it, `\| Acme Player \| 2.0 \|` joins into one left-to-right run and the cells swap |
+
+- **Never leave right-to-left text on "natural".** `NSLayoutManager` takes quadratic time to resolve it: 4,000 lines take about 30 seconds instead of under one. `EditorDirectionTests` guards this.
+- **It hangs off `CodeAttributedString`** (`afterCharacterEdit`, `afterHighlight`), because the highlighter replaces every attribute in a range. Live Preview's restore keeps the current direction for the same reason.
+- **The styler invalidates the layout of every line it changes.** The layout managers heard about the edit before these attributes changed, so a line away from the edit would otherwise stay where it was drawn.
+- **Right-to-left words share one font run** (`joinFallbackFonts`). The editor font has no Hebrew or Arabic, so the system switched fonts at every word and back at every space. A 240-line Hebrew note had about 7,000 font runs and took over five times as long to resize as it does now. Don't compare `textView.font` with the editor font: it is the first character's font, which can be the fallback.
+- **A long right-to-left note lays out lazily** (`EditorDirectionStyler.isHeavy`, macOS). AppKit redoes the glyphs of right-to-left text on every change of width, at about 7 ms per thousand characters, and with full layout it repeats much of that for each chunk it lays out. So the layout manager switches to `allowsNonContiguousLayout`, and the editor lays out the whole text once, after a resize stops (see "Window resize on a large note" above). A 30,000 character Hebrew note went from about 220 ms a resize step to about 40 ms.
+- **With lazy layout, never ask for glyphs while the text is being edited.** AppKit raises an exception, and `invalidateDisplay` asks for them. The styler runs inside an edit, so it delays that call (`redisplay`). The switch to lazy layout is delayed for the same reason.
+- **Typing re-reads only the edited lines** (`SourceDirectionIndex.update`), plus any a new fence changes. Blocks are restyled whole, and the whole note only when its overall direction or front matter override changes.
+- **A note with no right-to-left text is left alone**, unless you force right-to-left.
+- **Source is read line by line, not parsed by cmark.** Rare constructs (tables without a leading pipe, multi-line HTML) can differ from the preview.
+- **A blank line follows the text above it**, so the caret stays on that side when you press Return.
+- **Line numbers stay on the left.** Vim's `h` and `l` follow the screen.
 
 ## Theme families, and independent print/export Appearance
 
@@ -373,7 +415,7 @@ If sanitizing fails, the preview shows the HTML as inert text. It never shows th
 cmark-gfm passes raw HTML through unchanged (`CMARK_OPT_UNSAFE`), so GitHub-style tags render. Without a sanitize pass, a pasted `<script>` or `onerror=` would reach the preview. `HTMLSanitizer` (`Shared/Preview/HTMLSanitizer.swift`, issue #118) runs the composed body through the vendored DOMPurify (`Shared/Resources/Extensions/purify.min.js`).
 
 - **Where it runs.** In its own hidden `WKWebView`, through `evaluateJavaScript`. DOMPurify needs a real DOM, so a plain `JSContext` won't do. `evaluateJavaScript` has no synchronous form, so `sanitize(_:)` is `async`.
-- **Allowlist.** `fenSanitize` in `sanitize-config.js` allows GitHub's raw-HTML tag set (`<details>`, `<sub>`, `<kbd>` and more) plus every tag and attribute Fen's own pipeline emits (cmark-gfm, GFM extensions, alert, TOC and highlight post-processing). It sanitizes the whole composed body, so a narrower list would strip Fen's own output.
+- **Allowlist.** `fenSanitize` in `sanitize-config.js` allows GitHub's raw-HTML tag set (`<details>`, `<sub>`, `<kbd>` and more) plus every tag and attribute Fen's own pipeline emits (cmark-gfm, GFM extensions, alert, TOC, highlight and text-direction post-processing). It sanitizes the whole composed body, so a narrower list would strip Fen's own output.
 - **Fail closed.** If the web view fails to load, times out (5 s in `makeWebView`) or `evaluateJavaScript` fails, `sanitize(_:)` returns the input escaped as text (`escapeAsPlainText`). Don't return the input unchanged on failure: you could then skip sanitizing by making the sanitizer fail (issue #118).
 - **Recovery.** A failed load clears the cached `loadTask`, so one WebKit failure doesn't break every later call.
 - **No shared state.** Each `HTMLSanitizer` owns its web view. `SplitEditorView` has its own instance. `DocumentHTMLExporter` and `DocumentPDFExporter` use `HTMLSanitizer.shared`.
@@ -1147,6 +1189,7 @@ How it works (`Shared/Editor/MarkdownNSTextView+Vim.swift`, `Shared/Editor/VimMo
 
 - `MarkdownNSTextView.keyDown` hands each key to `handleVimKey` before AppKit sees it. In Normal mode a key is a command and is never typed. So auto-pair, list continuation and smart Home (`MarkdownTextView+KeyHandling.swift`) can't fire from a letter. They only run on typed text.
 - The key map and the caret math are plain functions in `VimMotion.swift`. `j` and `k` call AppKit's `moveDown` and `moveUp`, so they follow wrapped lines on screen.
+- In right-to-left text `h` and `l` swap, so they still move left and right on screen. The glyph's bidi level under the caret decides.
 - Command shortcuts, arrows and function keys go to AppKit as usual. Control keys and Forward Delete are swallowed in Normal mode, because AppKit would run their Emacs bindings (Ctrl-K, Ctrl-D) and edit text.
 - On a layout that types no ASCII, such as Hebrew or Cyrillic, `VimCommand.asciiCharacters(forKeyCode:shift:)` maps the physical key to its US character, so `h j k l` work (`VimKeyTests`).
 - Esc goes through `cancelOperation`. It closes the slash menu first and leaves Insert mode only when no menu is open.

@@ -304,15 +304,15 @@ public struct SplitEditorView: View {
                     scrollSync.editorDidScroll(to: fraction)
                 }
             },
-            onTextChange: {
-                scheduleRender()
-            },
+            onTextChange: scheduleRender,
             onFocusRangeChange: { range in
                 focusLineRange = range
             },
             onSelectionChange: { related.editorChanged($0, fileURL: document.fileURL) },
             insertion: related.insertion,
-            caret: editorCaret
+            caret: editorCaret,
+            textDirection: preferences.textDirection,
+            readsFrontMatter: preferences.htmlDetectFrontMatter
         )
         #if os(macOS)
         .finding(find)

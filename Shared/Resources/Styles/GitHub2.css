@@ -116,7 +116,7 @@ li > input[type="checkbox"] + p {
 li {
   margin: 0; }
 ul, ol {
-  padding-left: 30px; }
+  padding-inline-start: 30px; }
 
 ul :first-child, ol :first-child {
   margin-top: 0; }
@@ -144,7 +144,7 @@ dl {
       margin-bottom: 0; }
 
 blockquote {
-  border-left: 4px solid #dddddd;
+  border-inline-start: 4px solid #dddddd;
   padding: 0 15px;
   color: #777777; }
   blockquote > :first-child {

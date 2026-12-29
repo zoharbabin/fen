@@ -38,4 +38,11 @@ public struct DocumentPreviewOverrides: Sendable, Equatable {
 
         return DocumentPreviewOverrides(styleName: styleName, rendersTOC: rendersTOC)
     }
+
+    /// The `fen: {direction: auto|rtl|ltr}` key (issue #285), or `nil` to fall back to your setting. Apart from
+    /// `parse`, because `MarkdownRenderer` reads it on every render and needs no theme list for it.
+    static func textDirection(frontMatter: [String: Any]?) -> TextDirectionMode? {
+        let fen = frontMatter?["fen"] as? [String: Any]
+        return (fen?["direction"] as? String).flatMap { TextDirectionMode(rawValue: $0.lowercased()) }
+    }
 }

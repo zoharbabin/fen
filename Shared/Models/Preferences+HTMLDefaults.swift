@@ -16,6 +16,7 @@ extension Preferences {
             .flatMap(PreviewAppearanceMode.init(rawValue:))
         customCSSEnabled = defaults.bool(forKey: "customCSSEnabled")
         customCSS = defaults.string(forKey: "customCSS") ?? ""
+        textDirection = defaults.string(forKey: "textDirection").flatMap(TextDirectionMode.init(rawValue:)) ?? .auto
         htmlDetectFrontMatter = defaults.object(forKey: "htmlDetectFrontMatter") != nil
             ? defaults.bool(forKey: "htmlDetectFrontMatter") : true
         htmlTaskList = defaults.object(forKey: "htmlTaskList") != nil
