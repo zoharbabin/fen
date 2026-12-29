@@ -35,7 +35,7 @@
                 afterG: vimIsWaitingForSecondG
             )
             vimIsWaitingForSecondG = command == .pendingG
-            perform(command)
+            perform(["h", "l"].contains(characters) ? followingTheScreen(command) : command)
             return true
         }
 
@@ -58,6 +58,29 @@
                 : " "
             let font = font ?? .monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
             return max(ceil(under.size(withAttributes: [.font: font]).width), 1)
+        }
+
+        /// `h` moves left and `l` moves right on screen, so in right-to-left text they swap (issue #285).
+        private func followingTheScreen(_ command: VimCommand) -> VimCommand {
+            guard isCaretInRightToLeftText else { return command }
+            return switch command {
+            case .left: .right
+            case .right: .left
+            default: command
+            }
+        }
+
+        private var isCaretInRightToLeftText: Bool {
+            guard let layoutManager else { return false }
+            let caret = selectedRange().location
+            guard caret < (string as NSString).length else { return false }
+            let glyph = layoutManager.glyphIndexForCharacter(at: caret)
+            var level: UInt8 = 0
+            layoutManager.getGlyphs(
+                in: NSRange(location: glyph, length: 1), glyphs: nil, properties: nil, characterIndexes: nil,
+                bidiLevels: &level
+            )
+            return !level.isMultiple(of: 2)
         }
 
         private func perform(_ command: VimCommand) {

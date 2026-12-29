@@ -86,13 +86,25 @@ enum LivePreviewBlockStyle {
                 }
             }
             if let stash = attributes[.livePreviewOriginalParagraphStyle] as? ParagraphStash {
-                attributes[.paragraphStyle] = stash.style
+                attributes[.paragraphStyle] = style(
+                    stash.style, keepingDirectionOf: attributes[.paragraphStyle] as? NSParagraphStyle
+                )
             }
             for key in blockKeys {
                 attributes[key] = nil
             }
             storage.setAttributes(attributes, range: run.range)
         }
+    }
+
+    /// The stashed style with the line's current writing direction, which may have changed since it was stashed.
+    private static func style(_ stashed: NSParagraphStyle?, keepingDirectionOf current: NSParagraphStyle?)
+        -> NSParagraphStyle? {
+        guard let direction = current?.baseWritingDirection, direction != .natural,
+              direction != stashed?.baseWritingDirection else { return stashed }
+        let result = stashed?.mutableCopy() as? NSMutableParagraphStyle ?? NSMutableParagraphStyle()
+        result.baseWritingDirection = direction
+        return result
     }
 
     // MARK: - Lists

@@ -65,9 +65,9 @@ ul li,ol li{margin-top:.5em;margin-bottom:.5em;}
 li:has(> input[type="checkbox"]){list-style:none;}
 li > input[type="checkbox"] + p{display:inline;}
 ul ul,ul ol,ol ol,ol ul{margin-top:0;margin-bottom:0;}
-blockquote{margin:1em 0;border-left:5px solid #ddd;padding-left:.6em;color:#555;}
-dt{font-weight:bold;margin-left:1em;}
-dd{margin-left:2em;margin-bottom:1em;}
+blockquote{margin:1em 0;border-inline-start:5px solid #ddd;padding-inline-start:.6em;color:#555;}
+dt{font-weight:bold;margin-inline-start:1em;}
+dd{margin-inline-start:2em;margin-bottom:1em;}
 sup {
     font-size: 0.83em;
     vertical-align: super;

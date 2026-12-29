@@ -39,6 +39,7 @@ public struct HTMLComposer: Sendable {
         styleTags.append(inlineStyle(Self.wikiLinkCSS))
         styleTags.append(inlineStyle(Self.focusModeCSS))
         styleTags.append(inlineStyle(Self.tableOverflowCSS))
+        styleTags.append(inlineStyle(Self.textDirectionCSS))
 
         let highlighting = syntaxHighlightingTags(preferences: preferences)
         styleTags += highlighting.styles
@@ -155,13 +156,13 @@ public struct HTMLComposer: Sendable {
     /// strips it after load, the same "CSS can't select a text node, so a small script does it"
     /// reasoning as `listMarkerStartJS`.
     private static let listMarkerCSS = """
-    ol, ul { list-style: none; padding-left: 0; margin-left: 0; }
+    ol, ul { list-style: none; padding-left: 0; padding-right: 0; margin-left: 0; margin-right: 0; }
     ol { counter-reset: fen-ol; contain: style; }
-    ol > li { counter-increment: fen-ol; padding-left: 1.8em; text-indent: -1.8em; }
+    ol > li { counter-increment: fen-ol; padding-inline-start: 1.8em; text-indent: -1.8em; }
     ol > li::before { content: counter(fen-ol) '. '; display: inline-block; width: 1.8em; text-indent: 0; }
-    ul > li { padding-left: 1.8em; text-indent: -1.8em; }
+    ul > li { padding-inline-start: 1.8em; text-indent: -1.8em; }
     ul > li::before { content: '•'; display: inline-block; width: 1.8em; text-indent: 0; }
-    li:has(> input[type="checkbox"]) { padding-left: 1.5em; text-indent: 0; }
+    li:has(> input[type="checkbox"]) { padding-inline-start: 1.5em; text-indent: 0; }
     li:has(> input[type="checkbox"])::before { content: none; }
     li > p:first-child { display: contents; }
     li > :not(:first-child) { text-indent: 0; }
@@ -199,16 +200,16 @@ public struct HTMLComposer: Sendable {
     /// Colors are semi-transparent so they read correctly over both light and dark theme
     /// backgrounds without needing a per-theme variant.
     private static let alertsCSS = """
-    blockquote.markdown-alert { border-left-width: 4px; border-radius: 3px; }
-    blockquote.markdown-alert-note { border-left-color: #0969da; background-color: rgba(9, 105, 218, 0.1); }
-    blockquote.markdown-alert-tip { border-left-color: #1a7f37; background-color: rgba(26, 127, 55, 0.1); }
+    blockquote.markdown-alert { border-inline-start-width: 4px; border-radius: 3px; }
+    blockquote.markdown-alert-note { border-inline-start-color: #0969da; background-color: rgba(9, 105, 218, 0.1); }
+    blockquote.markdown-alert-tip { border-inline-start-color: #1a7f37; background-color: rgba(26, 127, 55, 0.1); }
     blockquote.markdown-alert-important {
-        border-left-color: #8250df; background-color: rgba(130, 80, 223, 0.1);
+        border-inline-start-color: #8250df; background-color: rgba(130, 80, 223, 0.1);
     }
-    blockquote.markdown-alert-warning { border-left-color: #9a6700; background-color: rgba(154, 103, 0, 0.1); }
-    blockquote.markdown-alert-caution { border-left-color: #cf222e; background-color: rgba(207, 34, 46, 0.1); }
+    blockquote.markdown-alert-warning { border-inline-start-color: #9a6700; background-color: rgba(154, 103, 0, 0.1); }
+    blockquote.markdown-alert-caution { border-inline-start-color: #cf222e; background-color: rgba(207, 34, 46, 0.1); }
     div.fen-notice {
-        border-left: 4px solid #9a6700; border-radius: 3px; background-color: rgba(154, 103, 0, 0.1);
+        border-inline-start: 4px solid #9a6700; border-radius: 3px; background-color: rgba(154, 103, 0, 0.1);
         padding: 0.5em 1em; margin: 1em 0;
     }
     div.fen-notice p.fen-notice-title { font-weight: bold; margin: 0 0 0.5em; color: #9a6700; }
@@ -232,21 +233,6 @@ public struct HTMLComposer: Sendable {
     /// (rule 2.4), only a `.fen-focus-dim` class toggle `scroll-sync.js`'s `setFocusRange` drives.
     static let focusModeCSS = """
     .fen-focus-dim { opacity: 0.35; transition: opacity 120ms; }
-    """
-
-    /// Scopes a table wider than the viewport to its own horizontal scrollbar, the same way
-    /// `pre { overflow: auto }` already scopes an overlong code line -- without this, no theme
-    /// constrains `table`'s width, so an oversized table stretches `body` itself and the whole
-    /// *document* becomes horizontally scrollable. That's a problem beyond the table looking
-    /// wrong: the line-number gutter's `.fen-gutter-line` divs (`position: absolute`, anchored to
-    /// the document's initial containing block per `lineNumberGutterTags`'s doc comment) scroll
-    /// away with the rest of the document's content instead of staying pinned under the
-    /// viewport-fixed `.fen-gutter-rail`, which is the actual bug report this fixes. `width:
-    /// max-content` keeps the table at its natural (possibly overflowing) width instead of
-    /// shrinking its columns to fit; `max-width: 100%` is what actually triggers `overflow-x` once
-    /// that natural width exceeds the container.
-    static let tableOverflowCSS = """
-    table { display: block; width: max-content; max-width: 100%; overflow-x: auto; }
     """
 
     private func syntaxHighlightingTags(
@@ -494,6 +480,8 @@ public struct HTMLComposer: Sendable {
             }
         }
 
+        // Always, even without a theme: these are layout rules the `dir` attributes rely on.
+        styleTags.append(inlineStyle(Self.textDirectionCSS))
         scriptTags += mathJaxTags(preferences: preferences)
 
         let mermaid = mermaidTags(preferences: preferences, effectiveStyleName: effectiveStyleName)

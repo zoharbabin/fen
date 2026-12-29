@@ -373,6 +373,13 @@
             return true
         }
 
+        /// Mirrors the macOS `startX(of:width:at:in:)`.
+        @MainActor private func startX(
+            of rect: CGRect, width: CGFloat, at location: Int, in textView: MarkdownTextView.MarkdownUITextView
+        ) -> CGFloat {
+            textView.textStorage.isRightToLeft(at: location) ? rect.maxX - width : rect.minX
+        }
+
         /// Positions the checkbox/image overlay `span` created, now that `restyleLines`' edit
         /// transaction has ended and `rect(forCharacterRange:)` can safely trigger glyph
         /// generation. A missing `rect` (layout not yet available this pass) just skips
@@ -388,7 +395,8 @@
                 guard let button = livePreviewCheckboxOverlays[key] else { return }
                 let side = max(rect.height, 20)
                 button.frame = CGRect(
-                    x: rect.minX, y: rect.minY - (side - rect.height) / 2, width: side, height: side
+                    x: startX(of: rect, width: side, at: key, in: textView), y: rect.minY - (side - rect.height) / 2,
+                    width: side, height: side
                 )
             case .image:
                 guard let imageView = livePreviewImageOverlays[key], let image = imageView.image else { return }
@@ -397,7 +405,10 @@
                 let aspectRatio = image.size.width > 0 ? image.size.height / image.size.width : 1
                 let width = min(maxWidth, max(image.size.width, 1))
                 let height = min(width * aspectRatio, maxHeight)
-                imageView.frame = CGRect(x: rect.minX, y: rect.minY, width: width, height: height)
+                imageView.frame = CGRect(
+                    x: startX(of: rect, width: width, at: key, in: textView), y: rect.minY,
+                    width: width, height: height
+                )
             default:
                 break
             }

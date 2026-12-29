@@ -110,7 +110,7 @@ h1 p, h2 p, h3 p, h4 p, h5 p, h6 p { margin-top: 0; }
 li:has(> input[type="checkbox"]) { list-style: none; }
 li > input[type="checkbox"] + p  { display: inline; }
 li         { margin: 0; }
-ul, ol     { padding-left: 30px; }
+ul, ol     { padding-inline-start: 30px; }
 ul :first-child, ol :first-child { margin-top: 0; }
 
 dl     { padding: 0; }
@@ -132,7 +132,7 @@ dl dd > :first-child  { margin-top: 0; }
 dl dd > :last-child   { margin-bottom: 0; }
 
 blockquote {
-  border-left: 4px solid #3d444d;
+  border-inline-start: 4px solid #3d444d;
   padding: 0 15px;
   color: #8b949e;
 }

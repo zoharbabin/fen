@@ -354,6 +354,13 @@ public final class Preferences {
         }
     }
 
+    /// Which way text runs: each block by its own text, or one direction forced on all (issue #285).
+    var textDirection: TextDirectionMode = .auto {
+        didSet { defaults.set(textDirection.rawValue, forKey: "textDirection")
+            renderRevision += 1
+        }
+    }
+
     var htmlDetectFrontMatter: Bool = true {
         didSet { defaults.set(htmlDetectFrontMatter, forKey: "htmlDetectFrontMatter")
             renderRevision += 1

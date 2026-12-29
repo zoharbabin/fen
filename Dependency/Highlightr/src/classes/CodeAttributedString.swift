@@ -45,6 +45,13 @@ open class CodeAttributedString : NSTextStorage
     /// text with a copy of itself, which costs hundreds of milliseconds on a multi-megabyte note.
     public private(set) var editGeneration = 0
 
+    /// Runs after an edit changed characters, before anything lays the text out. It gets the edited range and
+    /// the change in length.
+    open var afterCharacterEdit: ((NSRange, Int) -> Void)?
+
+    /// Runs inside the highlighter's editing batch, after it replaced the attributes in the range.
+    open var afterHighlight: ((NSRange) -> Void)?
+
     /// Highlightr instace used internally for highlighting. Use this for configuring the theme.
     public let highlightr: Highlightr
     
@@ -193,15 +200,17 @@ open class CodeAttributedString : NSTextStorage
     /// Called internally everytime the string is modified.
     open override func processEditing()
     {
-        if editedMask.contains(.editedCharacters) { editGeneration &+= 1 }
+        // Read these first: `afterCharacterEdit` changes attributes, which moves `editedRange`.
+        let changedCharacters = editedMask.contains(.editedCharacters)
+        let characters = editedRange
+        let delta = changeInLength
+        if changedCharacters { editGeneration &+= 1 }
         super.processEditing()
+        guard changedCharacters else { return }
+        afterCharacterEdit?(characters, delta)
         if language != nil {
-            if self.editedMask.contains(.editedCharacters)
-            {
-                let string = (self.string as NSString)
-                let range = string.paragraphRange(for: editedRange)
-                highlight(range)
-            }
+            let string = (self.string as NSString)
+            highlight(string.paragraphRange(for: characters))
         }
     }
 
@@ -251,6 +260,7 @@ open class CodeAttributedString : NSTextStorage
                     fixedRange.length = (fixedRange.length >= 0) ? fixedRange.length : 0
                     self.stringStorage.setAttributes(attrs, range: fixedRange)
                 })
+                self.afterHighlight?(range)
                 self.endEditing()
                 self.edited(TextStorageEditActions.editedAttributes, range: range, changeInLength: 0)
                 self.highlightDelegate?.didHighlight?(range, success: true)

@@ -42,6 +42,7 @@ struct EditorResizeDeferralVerifyTest {
         textView.isVerticallyResizable = true
         textView.isHorizontallyResizable = false
         textView.autoresizingMask = [.width]
+        let styler = EditorDirectionStyler(storage: textStorage)
         textView.string = text
         scrollView.documentView = textView
 
@@ -69,6 +70,7 @@ struct EditorResizeDeferralVerifyTest {
         )
         let coordinator = parent.makeCoordinator()
         coordinator.textView = textView
+        coordinator.directionStyler = styler
         return Editor(window: window, scrollView: scrollView, textView: textView, coordinator: coordinator)
     }
 
@@ -136,5 +138,22 @@ struct EditorResizeDeferralVerifyTest {
         drag(editor)
         #expect(!coordinator.hasDeferredReflow)
         withExtendedLifetime(editor) {}
+    }
+
+    /// Right-to-left text lays out far more slowly, so a much shorter note is already worth postponing.
+    @Test("A right-to-left note is deferred from a much shorter length than a left-to-right one")
+    @MainActor
+    func rightToLeftNoteIsDeferredSooner() {
+        let hebrew = String(repeating: "שלום עולם זה מסמך לבדיקה של שינוי גודל\n", count: 200)
+        let english = String(repeating: "A line of an English note to resize now\n", count: 200)
+        #expect(hebrew.utf16.count >= EditorDirectionStyler.heavyLength)
+        #expect(hebrew.utf16.count < MarkdownTextView.Coordinator.deferredReflowMinLength)
+        for (text, deferred) in [(hebrew, true), (english, false)] {
+            let editor = makeEditor(text: text)
+            editor.coordinator.scrollViewDidScroll(notification)
+            drag(editor)
+            #expect(editor.coordinator.hasDeferredReflow == deferred)
+            withExtendedLifetime(editor) {}
+        }
     }
 }

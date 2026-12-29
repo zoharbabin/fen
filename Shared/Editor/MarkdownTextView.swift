@@ -54,6 +54,8 @@ import SwiftUI
         var insertion: EditorInsertion?
         /// Filled with the caret or selection, for "Ask AI" (issue #6).
         var caret: EditorCaret?
+        var textDirection: TextDirectionMode = .auto
+        var readsFrontMatter = true
         /// The window's Find (issue #255). Set it with `finding(_:)`.
         var find: FindState?
 
@@ -85,6 +87,9 @@ import SwiftUI
             // Notifies the coordinator once Highlightr's async re-highlight lands, so focus-mode
             // dim attributes reapply after (never before) it wipes attributes (issue #19 rule 4.3).
             textStorage.highlightDelegate = context.coordinator
+            context.coordinator.directionStyler = EditorDirectionStyler(
+                storage: textStorage, mode: textDirection, readsFrontMatter: readsFrontMatter
+            )
 
             let layoutManager = DecorationLayoutManager()
             textStorage.addLayoutManager(layoutManager)
@@ -124,6 +129,7 @@ import SwiftUI
 
             let paragraphStyle = NSMutableParagraphStyle()
             paragraphStyle.lineSpacing = lineSpacing
+            paragraphStyle.baseWritingDirection = textDirection.emptyNoteDirection
             textView.defaultParagraphStyle = paragraphStyle
 
             textView.setCurrentText(text)
@@ -160,6 +166,9 @@ import SwiftUI
             guard let textView = scrollView.documentView as? MarkdownNSTextView,
                   let textStorage = textView.textStorage as? CodeAttributedString else { return }
 
+            context.coordinator.directionStyler?.mode = textDirection
+            context.coordinator.directionStyler?.readsFrontMatter = readsFrontMatter
+
             var needsFullRehighlight = false
 
             if context.coordinator.themeName != highlightThemeName {
@@ -175,8 +184,10 @@ import SwiftUI
                 needsFullRehighlight = true
             }
 
-            let fontJustChanged = textView.font != font
+            // Not `textView.font`, which is a fallback font when the note starts in Hebrew.
+            let fontJustChanged = context.coordinator.appliedFont != font
             if fontJustChanged {
+                context.coordinator.appliedFont = font
                 textView.font = font
                 needsFullRehighlight = true
             }
@@ -209,6 +220,7 @@ import SwiftUI
 
             let paragraphStyle = NSMutableParagraphStyle()
             paragraphStyle.lineSpacing = lineSpacing
+            paragraphStyle.baseWritingDirection = textDirection.emptyNoteDirection
             textView.defaultParagraphStyle = paragraphStyle
 
             let focusModeJustToggled = context.coordinator.parent.isFocusModeEnabled != isFocusModeEnabled
@@ -248,6 +260,7 @@ import SwiftUI
             var parent: MarkdownTextView
             weak var textView: MarkdownNSTextView?
             var themeName: String
+            var appliedFont: PlatformFont
             var documentURL: URL?
             let related = RelatedEditorState()
             let findPainter = EditorFindPainter()
@@ -340,6 +353,7 @@ import SwiftUI
             /// `MarkdownTextView+LivePreview.swift`'s extension needs access from another file.
             var livePreviewStyledText: String?
             var livePreviewBlockCache = LivePreviewBlockContext.Cache()
+            var directionStyler: EditorDirectionStyler?
             /// The paragraph range containing the caret the last time live-preview styling ran
             /// (rule 4.2) -- a pure selection move only re-styles the previous and new caret
             /// paragraphs, never the whole document. Not `private` for the same reason.
@@ -361,6 +375,7 @@ import SwiftUI
             init(_ parent: MarkdownTextView) {
                 self.parent = parent
                 themeName = parent.highlightThemeName
+                appliedFont = parent.font
                 super.init()
                 slashMenuState.commit = { [weak self] action in
                     self?.commitSlashCommandMenuEntry(action)
@@ -429,21 +444,6 @@ import SwiftUI
                 alert.informativeText = "Save the document before inserting images."
                 alert.alertStyle = .warning
                 alert.runModal()
-            }
-
-            /// Every open editor hears this notification. Only the one in the key window applies it,
-            /// so Bold in one document doesn't also edit the others.
-            @MainActor @objc func applyFormattingNotification(_ notification: Notification) {
-                guard let identifier = notification.object as? String,
-                      let action = FormattingAction(identifier: identifier),
-                      let textView,
-                      textView.window?.isKeyWindow == true else { return }
-                let selection = textView.selectedRange()
-                let result = MarkdownFormatting.apply(action, to: textView.string, selection: selection)
-                textView.string = result.text
-                textView.setSelectedRange(result.selection)
-                parent.text = result.text
-                parent.onTextChange?()
             }
 
             /// Rebuilds the source-line ↔ pixel-fraction anchor table if the text or laid-out

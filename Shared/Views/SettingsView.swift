@@ -318,6 +318,11 @@ struct RenderingSettingsTab: View {
                 Toggle("Task lists", isOn: $prefs.htmlTaskList)
                 Toggle("Hard wrap", isOn: $prefs.htmlHardWrap)
                 Toggle("Render table of contents", isOn: $prefs.htmlRendersTOC)
+                Picker("Text direction", selection: $prefs.textDirection) {
+                    Text("Automatic").tag(TextDirectionMode.auto)
+                    Text("Right to left").tag(TextDirectionMode.rightToLeft)
+                    Text("Left to right").tag(TextDirectionMode.leftToRight)
+                }
             }
 
             Section("Syntax Highlighting") {

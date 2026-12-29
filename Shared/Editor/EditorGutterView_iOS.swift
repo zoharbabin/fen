@@ -39,7 +39,7 @@
         /// goes negative and the number draws clipped past the gutter's own left edge. Call
         /// whenever the font or the document's line count changes.
         func updateWidth() {
-            let font = textView?.font ?? .systemFont(ofSize: 14)
+            let font = textView?.editorFont ?? .systemFont(ofSize: 14)
             let numberFont = UIFont.monospacedDigitSystemFont(ofSize: font.pointSize * 0.85, weight: .regular)
             let lineCount = lineStartOffsetsProvider?().count ?? 0
             let digits = max(1, String(lineCount).count)
@@ -68,7 +68,7 @@
                 lineStartOffsets: lineStartOffsets
             )
 
-            let font = textView.font ?? .systemFont(ofSize: 14)
+            let font = textView.editorFont ?? .systemFont(ofSize: 14)
             let numberFont = UIFont.monospacedDigitSystemFont(ofSize: font.pointSize * 0.85, weight: .regular)
             let textColor = UIColor.secondaryLabel
             let attributes: [NSAttributedString.Key: Any] = [.font: numberFont, .foregroundColor: textColor]

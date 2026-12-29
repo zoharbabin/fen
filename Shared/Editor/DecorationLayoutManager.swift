@@ -185,7 +185,8 @@ public final class DecorationLayoutManager: NSLayoutManager {
         #endif
     }
 
-    /// Draws the ordinal right-aligned to the hidden marker, on its baseline, as a browser does.
+    /// Draws the ordinal over the hidden marker, on its baseline, as a browser does: aligned to the side the text
+    /// starts from, and written `.3` in a right-to-left line, as the marker you typed is.
     private func drawNumber(over characters: NSRange, origin: CGPoint, in storage: NSTextStorage) {
         guard let label = storage.attribute(.fenListOrdinal, at: characters.location, effectiveRange: nil) as? String,
               let font = storage.attribute(.font, at: characters.location, effectiveRange: nil) as? PlatformFont
@@ -196,10 +197,13 @@ public final class DecorationLayoutManager: NSLayoutManager {
         let fragment = lineFragmentRect(forGlyphAt: glyphs.location, effectiveRange: nil)
         let box = boundingRect(forGlyphRange: glyphs, in: container)
         let baseline = fragment.minY + location(forGlyphAt: glyphs.location).y
+        let isRightToLeft = storage.isRightToLeft(at: characters.location)
+        let style = NSMutableParagraphStyle()
+        style.baseWritingDirection = isRightToLeft ? .rightToLeft : .leftToRight
         let text = NSAttributedString(string: label, attributes: [
-            .font: font, .foregroundColor: ink(at: characters.location, in: storage, alpha: 1),
+            .font: font, .foregroundColor: ink(at: characters.location, in: storage, alpha: 1), .paragraphStyle: style,
         ])
-        let x = origin.x + box.maxX - text.size().width
+        let x = origin.x + (isRightToLeft ? box.minX : box.maxX - text.size().width)
         text.draw(at: CGPoint(x: x, y: origin.y + baseline - font.ascender))
     }
 

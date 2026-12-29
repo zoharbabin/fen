@@ -68,7 +68,7 @@ extension MarkdownRenderer {
     private func nestedTOCHTML(for headings: [Heading]) -> String {
         guard !headings.isEmpty else { return "" }
 
-        let ulStyle = #" style="margin: 0; padding: 0 0 0 1.2em;""#
+        let ulStyle = #" style="margin: 0; padding: 0; padding-inline-start: 1.2em;""#
         let liStyle = #" style="margin: 0; padding: 0;""#
 
         var toc = ""

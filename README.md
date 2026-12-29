@@ -88,8 +88,9 @@ brew install --cask fen
 - **Remembers your window.** New windows open at the size, position and layout (Split, Editor or Preview) you last used. A frame that would land off screen moves onto a connected screen. On iPhone and iPad, Fen remembers the layout only. See [how it works](docs/ARCHITECTURE.md#window-size-position-and-layout-two-remembered-values).
 - **Large notes.** Markdown renders off the main thread, a window resize holds the preview's layout until you stop, and typing never compares the whole text. See [how it works](docs/ARCHITECTURE.md#large-notes-never-compare-the-whole-text).
 - **Vim keys (Mac, off by default).** Normal and Insert mode with basic motions. Nothing else from Vim is included.
+- **Right-to-left text.** Hebrew, Arabic, Persian and Urdu blocks, lists and tables lay out on the right in the editor, the preview and exports, block by block, next to left-to-right ones. See [how it works](docs/ARCHITECTURE.md#right-to-left-text-dir-in-the-preview-a-writing-direction-per-paragraph-in-the-editor).
 - **Images.** Paste or drop an image and Fen saves it in a `<document>.assets` folder next to the file and links it.
-- **Themes.** Light and dark pairs that follow the system, custom preview CSS, a full-width preview toggle, and per-document `fen:` front-matter overrides.
+- **Themes.** Light and dark pairs that follow the system, custom preview CSS, a full-width preview toggle, and per-document `fen:` front-matter overrides for theme, table of contents and text direction.
 - **Safe HTML.** Inline HTML goes through a vendored [DOMPurify](https://github.com/cure53/DOMPurify) first, so a document can't run scripts.
 
 ### Sync, files and sharing

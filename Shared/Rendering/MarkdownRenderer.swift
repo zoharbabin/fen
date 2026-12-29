@@ -51,6 +51,8 @@ public struct MarkdownRenderer: Sendable {
         /// (issue #258). Off by default so exports keep the source text as written; the live
         /// preview turns it on.
         public var gridTableNotice: Bool = false
+        /// Which way text runs (issue #285). A document's own `fen: {direction:}` front matter wins.
+        public var textDirection: TextDirectionMode = .auto
 
         public init() {}
 
@@ -69,6 +71,7 @@ public struct MarkdownRenderer: Sendable {
             opts.alerts = preferences.extensionAlerts
             opts.emojiShortcodes = preferences.extensionEmoji
             opts.sanitizeRawHTML = preferences.extensionSanitizeRawHTML
+            opts.textDirection = preferences.textDirection
             if preferences.htmlMathJax {
                 opts.inlineMath = preferences.htmlMathJaxInlineDollar ? [.parentheses, .dollars] : .parentheses
             }
@@ -220,7 +223,7 @@ public struct MarkdownRenderer: Sendable {
             html = replaceTOCMarker(in: html, with: extracted.toc)
         }
 
-        let blockStartLines = options.sourcePositions ? extractBlockStartLines(from: html) : []
+        html = applyTextDirection(to: html, frontMatter: frontMatter, options: options)
 
         return RenderResult(
             html: html,
@@ -228,8 +231,14 @@ public struct MarkdownRenderer: Sendable {
             title: title,
             frontMatterLineCount: frontMatterLineCount,
             headings: extracted.headings,
-            blockStartLines: blockStartLines
+            blockStartLines: options.sourcePositions ? extractBlockStartLines(from: html) : []
         )
+    }
+
+    /// Right-to-left layout (issue #285): a document's `fen: {direction:}` wins over your setting.
+    private func applyTextDirection(to html: String, frontMatter: [String: Any]?, options: Options) -> String {
+        let direction = DocumentPreviewOverrides.textDirection(frontMatter: frontMatter) ?? options.textDirection
+        return HTMLDirection.annotate(html, mode: direction)
     }
 
     /// Document-ordered `data-sourcepos` start lines (issue #113) -- every block-level element

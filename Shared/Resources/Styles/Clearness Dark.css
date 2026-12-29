@@ -83,7 +83,7 @@ blockquote {
 blockquote:before {
     content:"\201C";
     font-size:40px;
-    margin-left:-10px;
+    margin-inline-start:-10px;
     font-family:georgia,serif;
     color:#eee;
 }
